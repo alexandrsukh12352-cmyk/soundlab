@@ -58,7 +58,7 @@ class SettingsStore(context: Context) {
             val list = (0 until arr.length()).mapNotNull { i ->
                 arr.optJSONObject(i)?.let { profileFromJson(it) }
             }
-            if (list.isEmpty()) DeviceProfiles.builtin else list
+            if (list.isEmpty()) DeviceProfiles.builtin else DeviceProfiles.mergeWithBuiltin(list)
         } catch (_: Throwable) {
             DeviceProfiles.builtin
         }
