@@ -19,6 +19,8 @@ object Updater {
     const val OWNER = "alexandrsukh12352-cmyk"
     const val REPO = "soundlab"
     private const val API_LATEST = "https://api.github.com/repos/$OWNER/$REPO/releases/latest"
+    private const val WEB_LATEST = "https://github.com/$OWNER/$REPO/releases/latest"
+    private const val APK_NAME = "app-release.apk"
 
     data class ReleaseInfo(
         val tag: String,
@@ -28,7 +30,47 @@ object Updater {
         val htmlUrl: String
     )
 
+    /**
+     * Проверка последнего релиза.
+     * Основной путь — web-редирект github.com/.../releases/latest -> /releases/tag/<tag>:
+     * у api.github.com лимит 60 запросов/час на IP (на мобильных сетях с общим IP часто даёт 403),
+     * у web-домена такого лимита нет. API — только запасной вариант.
+     */
     fun fetchLatest(): ReleaseInfo? {
+        fetchLatestViaRedirect()?.let { return it }
+        return fetchLatestViaApi()
+    }
+
+    private fun fetchLatestViaRedirect(): ReleaseInfo? {
+        val conn = (URL(WEB_LATEST).openConnection() as HttpURLConnection).apply {
+            requestMethod = "GET"
+            instanceFollowRedirects = false
+            connectTimeout = 15000
+            readTimeout = 15000
+            setRequestProperty("User-Agent", "Mozilla/5.0 (Linux; Android 14) SoundLab-Updater")
+            setRequestProperty("Accept", "text/html")
+        }
+        try {
+            val code = conn.responseCode
+            if (code !in 300..399) return null
+            val loc = conn.getHeaderField("Location") ?: conn.getHeaderField("location") ?: return null
+            val idx = loc.indexOf("/releases/tag/")
+            if (idx < 0) return null
+            val tag = loc.substring(idx + "/releases/tag/".length).substringBefore("?").trim('/')
+            if (tag.isBlank()) return null
+            return ReleaseInfo(
+                tag = tag,
+                versionName = tag.removePrefix("v").removePrefix("V"),
+                notes = "",
+                apkUrl = "https://github.com/$OWNER/$REPO/releases/download/$tag/$APK_NAME",
+                htmlUrl = "https://github.com/$OWNER/$REPO/releases/tag/$tag"
+            )
+        } finally {
+            conn.disconnect()
+        }
+    }
+
+    private fun fetchLatestViaApi(): ReleaseInfo? {
         val conn = (URL(API_LATEST).openConnection() as HttpURLConnection).apply {
             requestMethod = "GET"
             connectTimeout = 15000
@@ -38,6 +80,7 @@ object Updater {
         }
         try {
             val code = conn.responseCode
+            if (code == 403) throw IllegalStateException("GitHub ограничил частоту запросов (403) — попробуй позже")
             if (code !in 200..299) throw IllegalStateException("GitHub ответил $code")
             val text = conn.inputStream.bufferedReader().use { it.readText() }
             val json = JSONObject(text)
