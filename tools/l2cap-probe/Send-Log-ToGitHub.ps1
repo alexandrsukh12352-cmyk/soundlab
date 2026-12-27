@@ -7,6 +7,8 @@ if (-not (Test-Path $tokenFile)) { Write-Host "gh_token.txt not found next to th
 if (-not (Test-Path $logFile)) { Write-Host "l2cap_probe_log.txt not found"; exit 1 }
 $token = ([IO.File]::ReadAllText($tokenFile)).Trim()
 $log = [IO.File]::ReadAllText($logFile, [System.Text.Encoding]::UTF8)
+# Hide MAC addresses before publishing a public GitHub issue
+$log = [regex]::Replace($log, '(?i)([0-9a-f]{2}[:-]){5}[0-9a-f]{2}', 'XX:XX:XX:XX:XX:XX')
 $fence = '```'
 $bodyText = $fence + "`n" + $log + "`n" + $fence
 $title = "L2CAP probe log " + (Get-Date -Format "dd.MM HH:mm")
