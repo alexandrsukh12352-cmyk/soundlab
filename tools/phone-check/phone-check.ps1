@@ -1,4 +1,4 @@
-# SoundLab Phone Check — портативная диагностика Android-телефона через ADB (только чтение).
+﻿# SoundLab Phone Check — портативная диагностика Android-телефона через ADB (только чтение).
 # Запуск: PhoneCheck.bat (или: powershell -NoProfile -ExecutionPolicy Bypass -File phone-check.ps1)
 $ErrorActionPreference = "Continue"
 try { [Console]::OutputEncoding = [System.Text.Encoding]::UTF8 } catch {}
