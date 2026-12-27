@@ -160,20 +160,6 @@ fun SettingsScreen(vm: AppViewModel, onBack: () -> Unit, onOpenProbe: () -> Unit
             }
 
             Card(Modifier.fillMaxWidth()) {
-                Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    Text("Эксперимент: проба колонки", style = MaterialTheme.typography.titleMedium)
-                    Text(
-                        "Попытка достучаться до проприетарного сервиса Xiaomi-колонки (UUID 6d69636f, «mico») напрямую, без Xiaomi Home. Пока только чтение: подключение и лог входящих байтов.",
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant
-                    )
-                    Button(onClick = onOpenProbe, modifier = Modifier.fillMaxWidth()) {
-                        Text("Открыть пробник")
-                    }
-                }
-            }
-
-            Card(Modifier.fillMaxWidth()) {
                 Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                     Text("О приложении", style = MaterialTheme.typography.titleMedium)
                     Text(
