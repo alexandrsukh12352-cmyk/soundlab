@@ -1,0 +1,124 @@
+package com.alexandrsukh.soundlab.audio
+
+import android.content.Context
+import android.media.audiofx.BassBoost
+import android.media.audiofx.Equalizer
+import android.media.audiofx.LoudnessEnhancer
+import android.media.audiofx.Virtualizer
+import com.alexandrsukh.soundlab.data.BANDS_HZ
+import kotlin.math.ln
+
+/**
+ * Системный эквалайзер Android (AudioEffect на глобальной сессии 0).
+ * Действует на звук всех приложений для динамика телефона и проводного выхода.
+ * Bluetooth-выход (A2DP) идёт мимо эффектов — для BT используется плеер с DSP.
+ */
+class SystemEqualizer(@Suppress("UNUSED_PARAMETER") context: Context) {
+
+    private var eq: Equalizer? = null
+    private var bass: BassBoost? = null
+    private var virt: Virtualizer? = null
+    private var loud: LoudnessEnhancer? = null
+
+    var initError: String? = null
+        private set
+    var available: Boolean = false
+        private set
+
+    init {
+        try {
+            eq = Equalizer(0, 0)
+            available = true
+            try { bass = BassBoost(0, 0) } catch (_: Throwable) {}
+            try { virt = Virtualizer(0, 0) } catch (_: Throwable) {}
+            try { loud = LoudnessEnhancer(0) } catch (_: Throwable) {}
+        } catch (t: Throwable) {
+            initError = t.message ?: t.javaClass.simpleName
+            available = false
+        }
+    }
+
+    /** Частоты полос аппаратного эквалайзера (Гц) — для отладки/инфо. */
+    fun deviceBandFrequencies(): List<Float> {
+        val e = eq ?: return emptyList()
+        return try {
+            (0 until e.numberOfBands.toInt()).map { e.getCenterFreq(it.toShort()) / 1000f }
+        } catch (_: Throwable) {
+            emptyList()
+        }
+    }
+
+    /** Диапазон усиления аппаратного эквалайзера (дБ). */
+    fun deviceBandRangeDb(): Pair<Float, Float> {
+        val e = eq ?: return -15f to 15f
+        return try {
+            val r = e.bandLevelRange
+            (r[0] / 100f) to (r[1] / 100f)
+        } catch (_: Throwable) {
+            -15f to 15f
+        }
+    }
+
+    fun apply(gains: List<Float>, bassStrength: Float, virtStrength: Float, loudness: Float, enabled: Boolean) {
+        val e = eq ?: return
+        try {
+            val range = e.bandLevelRange
+            val minMb = range[0].toInt()
+            val maxMb = range[1].toInt()
+            val numBands = e.numberOfBands.toInt()
+            for (i in 0 until numBands) {
+                val freqHz = e.getCenterFreq(i.toShort()) / 1000f
+                val gainDb = interpolateGain(gains, freqHz)
+                val mb = (gainDb * 100f).toInt().coerceIn(minMb, maxMb)
+                e.setBandLevel(i.toShort(), mb.toShort())
+            }
+            e.setEnabled(enabled)
+        } catch (t: Throwable) {
+            initError = t.message ?: t.javaClass.simpleName
+        }
+        try {
+            bass?.let { b ->
+                if (b.strengthSupported) {
+                    b.setStrength((bassStrength.coerceIn(0f, 1f) * 1000f).toInt().toShort())
+                }
+                b.setEnabled(enabled && bassStrength > 0.01f)
+            }
+        } catch (_: Throwable) {}
+        try {
+            virt?.let { v ->
+                if (v.strengthSupported) {
+                    v.setStrength((virtStrength.coerceIn(0f, 1f) * 1000f).toInt().toShort())
+                }
+                v.setEnabled(enabled && virtStrength > 0.01f)
+            }
+        } catch (_: Throwable) {}
+        try {
+            loud?.let { l ->
+                l.setTargetGain((loudness.coerceIn(0f, 1f) * 1000f).toInt())
+                l.setEnabled(enabled && loudness > 0.01f)
+            }
+        } catch (_: Throwable) {}
+    }
+
+    fun release() {
+        try { eq?.release() } catch (_: Throwable) {}
+        try { bass?.release() } catch (_: Throwable) {}
+        try { virt?.release() } catch (_: Throwable) {}
+        try { loud?.release() } catch (_: Throwable) {}
+    }
+
+    /** Линейная интерполяция кривой пресета (10 полос) в логарифмической шкале частот. */
+    private fun interpolateGain(gains: List<Float>, freqHz: Float): Float {
+        if (gains.isEmpty()) return 0f
+        val bands = BANDS_HZ
+        if (freqHz <= bands.first()) return gains.first()
+        if (freqHz >= bands.last()) return gains.last()
+        for (i in 0 until bands.size - 1) {
+            if (freqHz >= bands[i] && freqHz <= bands[i + 1]) {
+                val t = ln(freqHz / bands[i]) / ln(bands[i + 1] / bands[i])
+                return gains[i] + t * (gains[i + 1] - gains[i])
+            }
+        }
+        return 0f
+    }
+}

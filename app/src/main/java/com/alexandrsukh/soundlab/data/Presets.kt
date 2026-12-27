@@ -1,0 +1,66 @@
+package com.alexandrsukh.soundlab.data
+
+/** Встроенная библиотека пресетов SoundLab. */
+object Presets {
+
+    private fun p(
+        id: String,
+        name: String,
+        category: String,
+        gains: List<Float>,
+        bassBoost: Float = 0f,
+        virtualizer: Float = 0f,
+        loudness: Float = 0f,
+        description: String = ""
+    ) = Preset(id, name, category, gains, bassBoost, virtualizer, loudness, description, builtin = true)
+
+    // Порядок полос: 31, 62, 125, 250, 500, 1k, 2k, 4k, 8k, 16k Гц
+    val builtin: List<Preset> = listOf(
+        p("flat", "Ровный", "Базовые", listOf(0f, 0f, 0f, 0f, 0f, 0f, 0f, 0f, 0f, 0f), description = "Без изменений"),
+        p("hifi", "Hi-Fi", "Базовые", listOf(1f, 0f, 0f, 0f, 0f, 0f, 0f, 0f, 1f, 2f), description = "Мягкий V-образный баланс"),
+        p("loudspeaker", "Прокачка динамика", "Спец", listOf(3f, 4f, 3f, 1f, 0f, 1f, 2f, 3f, 3f, 2f), bassBoost = 0.15f, loudness = 0.45f, description = "Для встроенного динамика телефона"),
+        p("speaker_boost", "Прокачка колонки", "Спец", listOf(4f, 4f, 3f, 1f, 0f, 0f, 1f, 2f, 3f, 3f), bassBoost = 0.3f, virtualizer = 0.2f, loudness = 0.3f, description = "Для портативной Bluetooth-колонки"),
+
+        p("rock", "Рок", "Рок/Метал", listOf(4f, 3f, 2f, 0f, -1f, -1f, 0f, 2f, 3f, 3f)),
+        p("metal", "Метал", "Рок/Метал", listOf(5f, 4f, 3f, 0f, -2f, -2f, -1f, 2f, 4f, 5f)),
+        p("punk", "Панк", "Рок/Метал", listOf(4f, 3f, 2f, 1f, 0f, 1f, 2f, 3f, 4f, 4f)),
+        p("grunge", "Гранж", "Рок/Метал", listOf(4f, 3f, 1f, -1f, -2f, -1f, 1f, 2f, 3f, 2f)),
+        p("metalcore", "Металкор", "Рок/Метал", listOf(5f, 4f, 2f, 0f, -2f, -1f, 0f, 2f, 4f, 5f)),
+        p("alternative", "Альтернатива", "Рок/Метал", listOf(3f, 2f, 0f, -1f, 0f, 1f, 2f, 2f, 2f, 1f)),
+        p("indie", "Инди", "Рок/Метал", listOf(2f, 1f, 0f, 1f, 1f, 1f, 2f, 2f, 1f, 1f)),
+
+        p("pop", "Поп", "Поп", listOf(2f, 1f, 0f, 0f, 1f, 2f, 2f, 2f, 1f, 0f)),
+        p("dance", "Дэнс", "Электроника", listOf(4f, 3f, 1f, 0f, -1f, 0f, 1f, 2f, 3f, 3f)),
+        p("electronic", "Электроника", "Электроника", listOf(4f, 3f, 1f, 0f, -1f, 0f, 1f, 2f, 3f, 4f)),
+        p("techno", "Техно", "Электроника", listOf(5f, 4f, 2f, 0f, -1f, 0f, 1f, 2f, 3f, 3f)),
+        p("trance", "Транс", "Электроника", listOf(4f, 3f, 2f, 0f, -1f, 0f, 1f, 2f, 3f, 4f)),
+        p("ambient", "Эмбиент", "Лаунж", listOf(2f, 1f, 0f, 0f, 1f, 1f, 1f, 1f, 1f, 0f)),
+        p("lofi", "Lo-Fi", "Лаунж", listOf(3f, 2f, 0f, -1f, -2f, -1f, 0f, 1f, 0f, -1f)),
+
+        p("hiphop", "Хип-хоп", "Хип-хоп", listOf(6f, 5f, 3f, 0f, -1f, 0f, 1f, 2f, 2f, 1f)),
+        p("reggae", "Регги", "Хип-хоп", listOf(4f, 3f, 1f, 0f, 0f, 1f, 2f, 2f, 1f, 0f)),
+
+        p("bass", "Басы", "Басы", listOf(8f, 6f, 4f, 2f, 0f, 0f, 0f, 0f, 0f, 0f), bassBoost = 0.4f),
+        p("deepbass", "Глубокий бас", "Басы", listOf(9f, 7f, 4f, 1f, 0f, 0f, 0f, 0f, 0f, 0f), bassBoost = 0.6f),
+        p("treble", "Высокие", "Басы", listOf(0f, 0f, 0f, 0f, 0f, 1f, 2f, 3f, 4f, 5f)),
+
+        p("vocal", "Вокал", "Вокал", listOf(-2f, -1f, 0f, 1f, 2f, 3f, 3f, 2f, 1f, 0f)),
+        p("podcast", "Подкаст/Речь", "Вокал", listOf(-3f, -2f, -1f, 0f, 2f, 3f, 3f, 2f, 1f, 0f)),
+
+        p("night", "Ночь", "Ночь", listOf(-3f, -2f, -1f, 0f, 1f, 1f, 0f, -1f, -2f, -3f), description = "Тихое прослушивание без лишнего баса"),
+        p("cinema", "Кино", "Кино", listOf(4f, 3f, 2f, 1f, 0f, 1f, 2f, 3f, 3f, 4f), bassBoost = 0.25f, virtualizer = 0.3f, loudness = 0.25f, description = "Для фильмов: объём и бас"),
+        p("cinema_night", "Кино (тихо)", "Кино", listOf(-1f, -1f, 0f, 1f, 1f, 2f, 2f, 2f, 1f, 0f), description = "Фильмы ночью"),
+
+        p("acoustic", "Акустика", "Акустика", listOf(1f, 1f, 0f, 1f, 1f, 2f, 2f, 2f, 2f, 1f)),
+        p("classical", "Классика", "Классика", listOf(2f, 1f, 0f, 0f, 0f, 1f, 1f, 2f, 2f, 3f)),
+        p("jazz", "Джаз", "Джаз/Блюз", listOf(2f, 1f, 0f, 1f, 1f, 1f, 2f, 3f, 3f, 2f)),
+        p("blues", "Блюз", "Джаз/Блюз", listOf(3f, 2f, 1f, 0f, 0f, 1f, 2f, 2f, 2f, 1f)),
+        p("retro80", "Ретро 80-е", "Ретро", listOf(3f, 2f, 1f, 0f, 0f, 1f, 2f, 3f, 3f, 2f)),
+        p("oldschool", "Old School", "Ретро", listOf(3f, 2f, 1f, 0f, -1f, 0f, 1f, 2f, 2f, 1f)),
+        p("country", "Кантри", "Акустика", listOf(2f, 1f, 0f, 1f, 1f, 1f, 2f, 2f, 2f, 1f))
+    )
+
+    val categories: List<String> get() = builtin.map { it.category }.distinct()
+
+    fun byId(id: String): Preset? = builtin.firstOrNull { it.id == id }
+}
