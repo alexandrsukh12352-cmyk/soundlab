@@ -4,6 +4,8 @@ import android.annotation.SuppressLint
 import android.bluetooth.BluetoothAdapter
 import android.bluetooth.BluetoothDevice
 import android.bluetooth.BluetoothSocket
+import android.content.Context
+import android.provider.Settings
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import java.lang.reflect.Method
@@ -33,8 +35,15 @@ object SpeakerProbe {
     }
 
     @SuppressLint("MissingPermission")
-    suspend fun probe(address: String, listenMs: Int = 1000): String = withContext(Dispatchers.IO) {
+    suspend fun probe(context: Context, address: String, listenMs: Int = 1000): String = withContext(Dispatchers.IO) {
         val sb = StringBuilder()
+        try {
+            val cr = context.applicationContext.contentResolver
+            val h1 = Settings.Global.getInt(cr, "hidden_api_policy", -1)
+            val h2 = Settings.Global.getInt(cr, "hidden_api_policy_pre_p_apps", -1)
+            val h3 = Settings.Global.getInt(cr, "hidden_api_policy_p_apps", -1)
+            sb.appendLine("hidden_api_policy=$h1 pre_p=$h2 p_apps=$h3 (1 = снят)")
+        } catch (_: Throwable) {}
         val adapter = try { BluetoothAdapter.getDefaultAdapter() } catch (_: Throwable) { null }
         val device = try { adapter?.getRemoteDevice(address) } catch (_: Throwable) { null }
         if (device == null) return@withContext "Устройство не найдено"

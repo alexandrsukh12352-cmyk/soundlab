@@ -1,11 +1,14 @@
 package com.alexandrsukh.soundlab.ui
 
 import android.Manifest
+import android.content.Context
 import android.content.pm.PackageManager
 import android.os.Build
+import android.widget.Toast
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.text.selection.SelectionContainer
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -27,6 +30,7 @@ import androidx.compose.material3.IconButton
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -40,13 +44,21 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalClipboardManager
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.core.content.ContextCompat
 import com.alexandrsukh.soundlab.audio.SpeakerProbe
+import com.alexandrsukh.soundlab.ota.GitHubLogSender
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
+import java.text.SimpleDateFormat
+import java.util.Date
+import java.util.Locale
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -58,6 +70,10 @@ fun SpeakerProbeScreen(onBack: () -> Unit) {
     }
     var busy by remember { mutableStateOf(false) }
     val scope = rememberCoroutineScope()
+    val clipboard = LocalClipboardManager.current
+    val prefs = remember { context.getSharedPreferences("soundlab", Context.MODE_PRIVATE) }
+    var token by remember { mutableStateOf(prefs.getString("gh_token", "") ?: "") }
+    var sendState by remember { mutableStateOf("") }
 
     fun loadDevices() {
         devices = SpeakerProbe.bondedDevices()
@@ -132,7 +148,7 @@ fun SpeakerProbeScreen(onBack: () -> Unit) {
                                 busy = true
                                 log = "Проба ${d.name} (${d.address})…"
                                 scope.launch {
-                                    log = SpeakerProbe.probe(d.address)
+                                    log = SpeakerProbe.probe(context, d.address)
                                     busy = false
                                 }
                             }
@@ -147,13 +163,72 @@ fun SpeakerProbeScreen(onBack: () -> Unit) {
                 shape = MaterialTheme.shapes.medium,
                 modifier = Modifier.fillMaxWidth()
             ) {
+                SelectionContainer {
+                    Text(
+                        log,
+                        modifier = Modifier
+                            .padding(10.dp)
+                            .horizontalScroll(rememberScrollState()),
+                        fontFamily = FontFamily.Monospace,
+                        fontSize = 11.sp
+                    )
+                }
+            }
+            OutlinedButton(
+                onClick = {
+                    clipboard.setText(AnnotatedString(log))
+                    Toast.makeText(context, "Лог скопирован", Toast.LENGTH_SHORT).show()
+                },
+                modifier = Modifier.fillMaxWidth()
+            ) {
+                Text("Копировать лог")
+            }
+            OutlinedTextField(
+                value = token,
+                onValueChange = {
+                    token = it
+                    prefs.edit().putString("gh_token", it).apply()
+                },
+                label = { Text("GitHub token (fine-grained, Issues: Read and write)") },
+                singleLine = true,
+                modifier = Modifier.fillMaxWidth()
+            )
+            Button(
+                enabled = !busy && log.isNotBlank(),
+                onClick = {
+                    if (token.isBlank()) {
+                        sendState = "Сначала вставь токен (fine-grained, только soundlab, Issues: RW)"
+                    } else {
+                        busy = true
+                        sendState = "Отправляю в GitHub…"
+                        scope.launch {
+                            try {
+                                val stamp = SimpleDateFormat("dd.MM HH:mm", Locale.US).format(Date())
+                                val url = withContext(Dispatchers.IO) {
+                                    GitHubLogSender.sendIssue(
+                                        token,
+                                        "Phone log: $stamp",
+                                        "```\n$log\n```"
+                                    )
+                                }
+                                sendState = "Отправлено: $url"
+                            } catch (t: Throwable) {
+                                sendState = "Ошибка: ${t.message ?: t.javaClass.simpleName}"
+                            } finally {
+                                busy = false
+                            }
+                        }
+                    }
+                },
+                modifier = Modifier.fillMaxWidth()
+            ) {
+                Text("Отправить лог в GitHub")
+            }
+            if (sendState.isNotBlank()) {
                 Text(
-                    log,
-                    modifier = Modifier
-                        .padding(10.dp)
-                        .horizontalScroll(rememberScrollState()),
-                    fontFamily = FontFamily.Monospace,
-                    fontSize = 11.sp
+                    sendState,
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.secondary
                 )
             }
             Spacer(Modifier.height(8.dp))
