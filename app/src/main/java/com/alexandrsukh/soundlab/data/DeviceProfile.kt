@@ -32,7 +32,7 @@ object DeviceProfiles {
             "Проводной, USB и AUX-выход"
         ),
         DeviceProfile(
-            XIAOMI_SPEAKER, "Xiaomi Speaker 40WT", listOf("xiaomi", "40wt"), "speaker_boost", true, true,
+            XIAOMI_SPEAKER, "Xiaomi Speaker 40WT", listOf("xiaomi", "40wt", "mi portable", "mi speaker"), "speaker_boost", true, true,
             "Bluetooth-колонка"
         ),
         DeviceProfile(

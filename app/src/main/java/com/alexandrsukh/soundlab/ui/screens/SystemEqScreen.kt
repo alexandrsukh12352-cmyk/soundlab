@@ -62,7 +62,7 @@ fun SystemEqScreen(vm: AppViewModel) {
                         shape = RoundedCornerShape(10.dp)
                     ) {
                         Text(
-                            "Сейчас подключён Bluetooth (${dev.name}). Системный EQ на Bluetooth не действует — для BT используй «Плеер с DSP».",
+                            "Подключён Bluetooth (${dev.name}). На Redmi Note 13 Pro+ системный EQ применяется и к Bluetooth (эффекты сессии 0 в A2DP-выходе). Если изменения не слышны — используй «Плеер с DSP».",
                             modifier = Modifier.padding(10.dp),
                             style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.tertiary

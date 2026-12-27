@@ -16,10 +16,12 @@
 - **OTA-обновления**: приложение проверяет GitHub Releases и само скачивает/устанавливает новый APK.
 - **Тёмная тема**, Material 3, Jetpack Compose.
 
-## Важное ограничение Android
+## Важное про Bluetooth (проверено на Redmi Note 13 Pro+, HyperOS 3, Android 16)
 
-- Системный `AudioEffect` (сессия 0) **не действует на Bluetooth (A2DP)** — платформа пускает BT-звук мимо эквалайзера. Это не обходится обычным приложением без root.
-- Поэтому на Bluetooth эквалайзер работает **только в нашем плеере с DSP**.
+- `dumpsys media.audio_flinger` показал: на этом телефоне цепочка эффектов сессии 0 (наш Equalizer / Dynamic Bass Boost / Virtualizer / Loudness Enhancer, Dolby DAP, MiSound) подключена к потоку `AudioOut_*` типа MIXER с устройством `AUDIO_DEVICE_OUT_BLUETOOTH_A2DP` — то есть системный EQ из приложения применяется и к Bluetooth-выходу.
+- На части других прошивок/устройств Bluetooth идёт мимо системного эквалайзера — тогда для BT работает **только наш плеер с DSP**.
+- Встроенные эффекты HyperOS на этом телефоне: `effect_implementer=dolby`, Dolby DAP включён, MiSound выключен (`isDolby=true`, `isMiSound=false`).
+- Активные кодеки: колонка `Xiaomi Speaker-6823` — LHDC_V3; `Nothing Ear (a)` — LDAC.
 - Если проектор/колонка подключены **проводом** — системный EQ работает для любых видео и приложений; если фильм играет сам проектор (флешка/HDMI/приставка) — телефон в звуке не участвует.
 
 ## Сборка

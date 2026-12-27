@@ -168,7 +168,7 @@ fun SettingsScreen(vm: AppViewModel, onBack: () -> Unit) {
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
                     Text(
-                        "Ограничения Android: системный AudioEffect не действует на Bluetooth (A2DP) — это ограничение платформы; на BT эквалайзер работает только в нашем плеере.",
+                        "Bluetooth: на Redmi Note 13 Pro+ (HyperOS 3) системные эффекты сессии 0 включены в цепочку A2DP-выхода, поэтому системный EQ работает и на Bluetooth. На части других прошивок BT идёт мимо системного EQ — там эквалайзер работает в нашем плеере с DSP.",
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )

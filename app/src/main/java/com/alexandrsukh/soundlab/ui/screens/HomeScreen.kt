@@ -123,7 +123,7 @@ fun HomeScreen(vm: AppViewModel, onOpenTab: (Tab) -> Unit, onOpenSettings: () ->
                 Text("Как это работает", style = MaterialTheme.typography.titleSmall)
                 Text(
                     "• Динамик телефона и провод — системный EQ действует на звук любых приложений.\n" +
-                        "• Bluetooth (колонка, наушники, проектор) — Android пускает BT мимо системного EQ, поэтому на BT эквалайзер работает только в нашем плеере с DSP.\n" +
+                        "• Bluetooth: на Redmi Note 13 Pro+ (HyperOS 3) системные эффекты сессии 0 включены в цепочку A2DP-выхода — EQ работает и на колонке/наушниках. На части других прошивок BT идёт мимо системного EQ — там для BT используй «Плеер с DSP».\n" +
                         "• Режим «Кино» для проектора: подключил колонку проектора → профиль «Проектор» автоматически ставит пресет «Кино».",
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
