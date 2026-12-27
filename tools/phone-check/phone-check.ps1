@@ -71,7 +71,7 @@ Write-Host "Телефон найден ($serial). Снимаю диагност
 
 $outDir = Join-Path $PSScriptRoot ("report-" + (Get-Date -Format "yyyyMMdd-HHmmss"))
 New-Item -ItemType Directory -Force $outDir | Out-Null
-$utf8 = New-Object System.Text.UTF8Encoding($false)
+$utf8 = New-Object System.Text.UTF8Encoding($true)  # UTF-8 with BOM: корректно открывается в любом просмотрщике Windows
 
 function Save-File {
     param([string]$Name, [string]$Text)
