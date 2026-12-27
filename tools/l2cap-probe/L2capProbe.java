@@ -1,12 +1,15 @@
 import java.io.InputStream;
+import java.lang.reflect.Constructor;
 import java.lang.reflect.InvocationTargetException;
 import java.lang.reflect.Method;
 import java.util.Set;
 
 /**
  * L2CAP PSM probe for classic BR/EDR (runs on the phone via adb app_process / shell UID,
- * where the hidden BluetoothDevice.createL2capSocket(int) API is available).
- * Sweeps dynamic PSMs 0x1001..0x1033 (odd), listens for a greeting on open channels.
+ * where hidden Bluetooth APIs may be reachable).
+ * Tries several strategies to obtain BluetoothAdapter (in app_process getDefaultAdapter() is null
+ * because BluetoothFrameworkInitializer is not initialized).
+ * Then sweeps dynamic PSMs 0x1001..0x1033 (odd), listens for a greeting on open channels.
  * Read-only: connects and listens, sends nothing.
  */
 public class L2capProbe {
@@ -19,14 +22,69 @@ public class L2capProbe {
         }
     }
 
+    private static Object getAdapter() {
+        // 1) public getDefaultAdapter()
+        try {
+            Class<?> ac = Class.forName("android.bluetooth.BluetoothAdapter");
+            Object a = ac.getMethod("getDefaultAdapter").invoke(null);
+            System.out.println("adapter strategy1 (getDefaultAdapter) -> " + (a != null ? "OK" : "null"));
+            if (a != null) return a;
+        } catch (Throwable t) {
+            System.out.println("adapter strategy1 error: " + t);
+        }
+
+        // 2) ServiceManager("bluetooth_manager") + IBluetoothManager.Stub.asInterface + hidden ctor
+        try {
+            Class<?> sm = Class.forName("android.os.ServiceManager");
+            Object binder = sm.getMethod("getService", String.class).invoke(null, "bluetooth_manager");
+            System.out.println("adapter strategy2 binder -> " + (binder != null ? "OK" : "null"));
+            if (binder != null) {
+                Class<?> stub = Class.forName("android.bluetooth.IBluetoothManager$Stub");
+                Object mgr = stub.getMethod("asInterface", Class.forName("android.os.IBinder")).invoke(null, binder);
+                System.out.println("adapter strategy2 manager -> " + (mgr != null ? "OK" : "null"));
+                Class<?> attrCls = Class.forName("android.content.AttributionSource");
+                Object attr = attrCls.getMethod("myAttributionSource").invoke(null);
+                System.out.println("adapter strategy2 attribution -> " + (attr != null ? "OK" : "null"));
+                Class<?> ac = Class.forName("android.bluetooth.BluetoothAdapter");
+                Class<?> ibmCls = Class.forName("android.bluetooth.IBluetoothManager");
+                Constructor<?> ctor = ac.getDeclaredConstructor(ibmCls, attrCls);
+                ctor.setAccessible(true);
+                Object a = ctor.newInstance(mgr, attr);
+                System.out.println("adapter strategy2 ctor -> " + (a != null ? "OK" : "null"));
+                if (a != null) return a;
+            }
+        } catch (Throwable t) {
+            System.out.println("adapter strategy2 error: " + t);
+        }
+
+        // 3) ActivityThread.systemMain() -> context.getSystemService("bluetooth") -> BluetoothManager.getAdapter()
+        try {
+            Class<?> at = Class.forName("android.app.ActivityThread");
+            Object thread = at.getMethod("systemMain").invoke(null);
+            Object ctx = at.getMethod("getSystemContext").invoke(thread);
+            Class<?> ctxCls = Class.forName("android.content.Context");
+            Object manager = ctxCls.getMethod("getSystemService", String.class).invoke(ctx, "bluetooth");
+            System.out.println("adapter strategy3 BluetoothManager -> " + (manager != null ? "OK" : "null"));
+            if (manager != null) {
+                Class<?> bmCls = Class.forName("android.bluetooth.BluetoothManager");
+                Object a = bmCls.getMethod("getAdapter").invoke(manager);
+                System.out.println("adapter strategy3 adapter -> " + (a != null ? "OK" : "null"));
+                if (a != null) return a;
+            }
+        } catch (Throwable t) {
+            System.out.println("adapter strategy3 error: " + t);
+        }
+        return null;
+    }
+
     private static void run(String[] args) throws Exception {
         System.out.println("L2capProbe start");
-        Class<?> adapterCls = Class.forName("android.bluetooth.BluetoothAdapter");
-        Object adapter = adapterCls.getMethod("getDefaultAdapter").invoke(null);
+        Object adapter = getAdapter();
         if (adapter == null) {
-            System.out.println("no bluetooth adapter");
+            System.out.println("no bluetooth adapter (all strategies failed)");
             return;
         }
+        Class<?> adapterCls = adapter.getClass();
         Object bonded = adapterCls.getMethod("getBondedDevices").invoke(adapter);
         String targetMac = args.length > 0 ? args[0].trim() : null;
         Object device = null;
