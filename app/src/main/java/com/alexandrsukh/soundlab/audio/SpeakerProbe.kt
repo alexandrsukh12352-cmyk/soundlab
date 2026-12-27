@@ -6,14 +6,16 @@ import android.bluetooth.BluetoothDevice
 import android.bluetooth.BluetoothSocket
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
+import java.lang.reflect.Method
 import java.util.UUID
 
 /**
  * Экспериментальный пробник управления Xiaomi-колонкой (без Xiaomi Home).
- * 1) Пытается открыть SDP-сервис mico (UUID 6d69636f), secure + insecure.
- * 2) Перебирает RFCOMM-каналы 1..24 и слушает приветствие каждого.
- * 3) На канале 1 (там колонка шлёт AT+RINGS=38) пробует безобидные AT-команды.
- * Только чтение + AT-запросы; настройки колонки не меняем.
+ * 1) Показывает закешированные UUID устройства.
+ * 2) Пытается открыть SDP-сервис mico (UUID 6d69636f), secure + insecure.
+ * 3) Перебирает RFCOMM-каналы 1..24 и слушает приветствие каждого.
+ * 4) Перебирает L2CAP PSM 1..30 (через скрытый createL2capSocket) — вдруг mico там.
+ * Только чтение; ничего не отправляем и не меняем.
  */
 object SpeakerProbe {
 
@@ -31,13 +33,19 @@ object SpeakerProbe {
     }
 
     @SuppressLint("MissingPermission")
-    suspend fun probe(address: String, listenMs: Int = 1200): String = withContext(Dispatchers.IO) {
+    suspend fun probe(address: String, listenMs: Int = 1000): String = withContext(Dispatchers.IO) {
         val sb = StringBuilder()
         val adapter = try { BluetoothAdapter.getDefaultAdapter() } catch (_: Throwable) { null }
         val device = try { adapter?.getRemoteDevice(address) } catch (_: Throwable) { null }
         if (device == null) return@withContext "Устройство не найдено"
         try { if (adapter?.isDiscovering == true) adapter.cancelDiscovery() } catch (_: Throwable) {}
         try { sb.appendLine("Устройство: ${device.name ?: address}, bond=${device.bondState}") } catch (_: Throwable) {}
+        try {
+            val uuids = device.uuids.orEmpty().joinToString(", ") { it.uuid.toString() }
+            sb.appendLine("UUIDs (кеш): ${uuids.ifBlank { "нет" }}")
+        } catch (t: Throwable) {
+            sb.appendLine("UUIDs: ошибка ${t.javaClass.simpleName}: ${t.message}")
+        }
 
         // 1) SDP-сервис mico: secure + insecure
         for (secure in listOf(true, false)) {
@@ -57,28 +65,59 @@ object SpeakerProbe {
             }
         }
 
-        // 2) Перебор RFCOMM-каналов + AT-проба на канале 1
-        sb.appendLine("--- Перебор RFCOMM-каналов 1..24 ---")
+        // 2) RFCOMM-каналы 1..24
+        sb.appendLine("--- RFCOMM каналы 1..24 ---")
+        val rfStart = System.currentTimeMillis()
         for (ch in 1..24) {
-            val s = tryOpenChannel(device, ch) ?: continue
+            if (System.currentTimeMillis() - rfStart > 60_000) {
+                sb.appendLine("  (стоп по времени на канале $ch)")
+                break
+            }
+            val s = tryOpenRfcomm(device, ch) ?: continue
             sb.appendLine("Канал $ch: ОТКРЫТ")
             readSome(s, listenMs, sb)
-            if (ch == 1) {
-                sendAndRead(s, "AT\r", "AT", sb)
-                sendAndRead(s, "AT+NAME?\r", "AT+NAME?", sb)
-                sendAndRead(s, "AT+VER?\r", "AT+VER?", sb)
-                sendAndRead(s, "AT+RINGS?\r", "AT+RINGS?", sb)
-                sendAndRead(s, "AT+HELP?\r", "AT+HELP?", sb)
-            }
             try { s.close() } catch (_: Throwable) {}
+        }
+
+        // 3) L2CAP PSM 1..30 (скрытый API createL2capSocket)
+        val l2capMethod: Method? = try {
+            device.javaClass.getMethod("createL2capSocket", Int::class.javaPrimitiveType)
+        } catch (_: Throwable) {
+            null
+        }
+        if (l2capMethod == null) {
+            sb.appendLine("L2CAP: createL2capSocket недоступен на этом Android (hidden API)")
+        } else {
+            sb.appendLine("--- L2CAP PSM 1..30 ---")
+            val l2Start = System.currentTimeMillis()
+            for (psm in 1..30) {
+                if (System.currentTimeMillis() - l2Start > 90_000) {
+                    sb.appendLine("  (стоп по времени на PSM $psm)")
+                    break
+                }
+                val s = tryOpenL2cap(device, l2capMethod, psm) ?: continue
+                sb.appendLine("PSM $psm: ОТКРЫТ")
+                readSome(s, listenMs, sb)
+                try { s.close() } catch (_: Throwable) {}
+            }
         }
         sb.toString()
     }
 
-    private fun tryOpenChannel(device: BluetoothDevice, ch: Int): BluetoothSocket? {
+    private fun tryOpenRfcomm(device: BluetoothDevice, ch: Int): BluetoothSocket? {
         return try {
             val m = device.javaClass.getMethod("createRfcommSocket", Int::class.javaPrimitiveType)
             val s = m.invoke(device, ch) as BluetoothSocket
+            s.connect()
+            s
+        } catch (_: Throwable) {
+            null
+        }
+    }
+
+    private fun tryOpenL2cap(device: BluetoothDevice, method: Method, psm: Int): BluetoothSocket? {
+        return try {
+            val s = method.invoke(device, psm) as BluetoothSocket
             s.connect()
             s
         } catch (_: Throwable) {
@@ -104,36 +143,9 @@ object SpeakerProbe {
                     try { Thread.sleep(50) } catch (_: InterruptedException) {}
                 }
             }
-            if (total > 0) sb.appendLine("  (принято байт: $total)")
+            if (total == 0) sb.appendLine("  (тишина)")
         } catch (t: Throwable) {
             sb.appendLine("  ошибка чтения: ${t.javaClass.simpleName}: ${t.message}")
-        }
-    }
-
-    private fun sendAndRead(s: BluetoothSocket, cmd: String, label: String, sb: StringBuilder) {
-        try {
-            sb.appendLine("TX [$label]: ${cmd.trim()}")
-            s.outputStream.write(cmd.toByteArray(Charsets.US_ASCII))
-            s.outputStream.flush()
-            val input = s.inputStream
-            val deadline = System.currentTimeMillis() + 1200
-            val buf = ByteArray(1024)
-            var total = 0
-            while (System.currentTimeMillis() < deadline) {
-                val avail = try { input.available() } catch (_: Throwable) { 0 }
-                if (avail > 0) {
-                    val n = input.read(buf, 0, minOf(avail, buf.size))
-                    if (n > 0) {
-                        appendRx(sb, buf, n)
-                        total += n
-                    }
-                } else {
-                    try { Thread.sleep(50) } catch (_: InterruptedException) {}
-                }
-            }
-            if (total == 0) sb.appendLine("  (ответа нет)")
-        } catch (t: Throwable) {
-            sb.appendLine("  TX [$label] ошибка: ${t.javaClass.simpleName}: ${t.message}")
         }
     }
 
