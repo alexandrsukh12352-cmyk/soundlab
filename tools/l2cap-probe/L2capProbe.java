@@ -22,7 +22,35 @@ public class L2capProbe {
         }
     }
 
+    private static String describe(Throwable t) {
+        Throwable c = t;
+        while (c instanceof InvocationTargetException && c.getCause() != null) c = c.getCause();
+        StringBuilder sb = new StringBuilder();
+        sb.append(c.getClass().getName()).append(": ").append(c.getMessage());
+        if (t != c) sb.append(" [wrapped in ").append(t.getClass().getSimpleName()).append("]");
+        StackTraceElement[] st = c.getStackTrace();
+        for (int i = 0; i < Math.min(4, st.length); i++) {
+            sb.append("\n      at ").append(st[i].toString());
+        }
+        return sb.toString();
+    }
+
     private static Object getAdapter() {
+        // 0) init BluetoothFrameworkInitializer like ActivityThread does, then getDefaultAdapter()
+        try {
+            Class<?> bfi = Class.forName("android.bluetooth.BluetoothFrameworkInitializer");
+            Class<?> bsmCls = Class.forName("android.os.BluetoothServiceManager");
+            Object bsm = bsmCls.getDeclaredConstructor().newInstance();
+            bfi.getMethod("setBluetoothServiceManager", bsmCls).invoke(null, bsm);
+            System.out.println("adapter strategy4 (BFI init) -> OK");
+            Class<?> ac = Class.forName("android.bluetooth.BluetoothAdapter");
+            Object a = ac.getMethod("getDefaultAdapter").invoke(null);
+            System.out.println("adapter strategy4 getDefaultAdapter -> " + (a != null ? "OK" : "null"));
+            if (a != null) return a;
+        } catch (Throwable t) {
+            System.out.println("adapter strategy4 error: " + describe(t));
+        }
+
         // 1) public getDefaultAdapter()
         try {
             Class<?> ac = Class.forName("android.bluetooth.BluetoothAdapter");
@@ -30,7 +58,7 @@ public class L2capProbe {
             System.out.println("adapter strategy1 (getDefaultAdapter) -> " + (a != null ? "OK" : "null"));
             if (a != null) return a;
         } catch (Throwable t) {
-            System.out.println("adapter strategy1 error: " + t);
+            System.out.println("adapter strategy1 error: " + describe(t));
         }
 
         // 2) ServiceManager("bluetooth_manager") + IBluetoothManager.Stub.asInterface + hidden ctor
@@ -54,7 +82,7 @@ public class L2capProbe {
                 if (a != null) return a;
             }
         } catch (Throwable t) {
-            System.out.println("adapter strategy2 error: " + t);
+            System.out.println("adapter strategy2 error: " + describe(t));
         }
 
         // 3) ActivityThread.systemMain() -> context.getSystemService("bluetooth") -> BluetoothManager.getAdapter()
@@ -72,7 +100,7 @@ public class L2capProbe {
                 if (a != null) return a;
             }
         } catch (Throwable t) {
-            System.out.println("adapter strategy3 error: " + t);
+            System.out.println("adapter strategy3 error: " + describe(t));
         }
         return null;
     }
