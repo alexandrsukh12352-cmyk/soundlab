@@ -19,7 +19,9 @@ object Presets {
         p("flat", "Ровный", "Базовые", listOf(0f, 0f, 0f, 0f, 0f, 0f, 0f, 0f, 0f, 0f), description = "Без изменений"),
         p("hifi", "Hi-Fi", "Базовые", listOf(1f, 0f, 0f, 0f, 0f, 0f, 0f, 0f, 1f, 2f), description = "Мягкий V-образный баланс"),
         p("loudspeaker", "Прокачка динамика", "Спец", listOf(3f, 4f, 3f, 1f, 0f, 1f, 2f, 3f, 3f, 2f), bassBoost = 0.15f, loudness = 0.45f, description = "Для встроенного динамика телефона"),
-        p("speaker_boost", "Прокачка колонки", "Спец", listOf(4f, 4f, 3f, 1f, 0f, 0f, 1f, 2f, 3f, 3f), bassBoost = 0.3f, virtualizer = 0.2f, loudness = 0.3f, description = "Для портативной Bluetooth-колонки"),
+        p("speaker_boost", "Прокачка колонки", "Спец", listOf(12f, 12f, 10f, 5f, 1f, 0f, 0f, 1f, 3f, 3f), bassBoost = 0.8f, virtualizer = 0f, loudness = 0.35f, description = "Bluetooth-колонка: усиленный бас, Virtualizer выключен"),
+        p("speaker_maxbass", "Колонка: Макс бас", "Спец", listOf(12f, 12f, 12f, 8f, 3f, 0f, 0f, 1f, 2f, 2f), bassBoost = 1f, virtualizer = 0f, loudness = 0.45f, description = "Экстрим-бас для колонки (если хрипит — убавь громкость)"),
+        p("bass_clear", "Басы + чёткость", "Спец", listOf(10f, 10f, 7f, 3f, 0f, 0f, 1f, 2f, 4f, 4f), bassBoost = 0.6f, virtualizer = 0f, loudness = 0.3f, description = "Много баса, высокие не задавлены"),
 
         p("rock", "Рок", "Рок/Метал", listOf(4f, 3f, 2f, 0f, -1f, -1f, 0f, 2f, 3f, 3f)),
         p("metal", "Метал", "Рок/Метал", listOf(5f, 4f, 3f, 0f, -2f, -2f, -1f, 2f, 4f, 5f)),
