@@ -13,6 +13,14 @@ import java.util.Set;
  * Read-only: connects and listens, sends nothing.
  */
 public class L2capProbe {
+    private static java.io.PrintWriter fileLog;
+    private static void openFileLog() {
+        try { fileLog = new java.io.PrintWriter(new java.io.FileWriter("/data/local/tmp/l2cap_progress.txt", false), true); } catch (Throwable t) {}
+    }
+    private static void p(String s) {
+        try { System.out.println(s); System.out.flush(); } catch (Throwable t) {}
+        try { if (fileLog != null) { fileLog.println(s); fileLog.flush(); } } catch (Throwable t) {}
+    }
     private static volatile boolean watchdogArmed = true;
 
     private static void startWatchdog(final int seconds) {
@@ -20,10 +28,10 @@ public class L2capProbe {
             public void run() {
                 try { Thread.sleep(seconds * 1000L); } catch (InterruptedException e) { return; }
                 if (!watchdogArmed) return;
-                System.out.println("WATCHDOG: still running after " + seconds + "s, thread dump:");
+                p("WATCHDOG: still running after " + seconds + "s, thread dump:");
                 for (java.util.Map.Entry<Thread, StackTraceElement[]> e : Thread.getAllStackTraces().entrySet()) {
-                    System.out.println("Thread " + e.getKey().getName() + " [" + e.getKey().getState() + "]");
-                    for (StackTraceElement el : e.getValue()) System.out.println("    at " + el);
+                    p("Thread " + e.getKey().getName() + " [" + e.getKey().getState() + "]");
+                    for (StackTraceElement el : e.getValue()) p("    at " + el);
                 }
                 System.out.flush();
                 Runtime.getRuntime().halt(3);
@@ -38,30 +46,31 @@ public class L2capProbe {
             System.setOut(new java.io.PrintStream(
                     new java.io.FileOutputStream(java.io.FileDescriptor.out), true, "UTF-8"));
         } catch (Throwable t) {
-            System.out.println("setOut error: " + t);
+            p("setOut error: " + t);
         }
+        openFileLog();
         startWatchdog(25);
-        System.out.println("L2capProbe start (buffered=false)");
+        p("L2capProbe start (buffered=false)");
         // BluetoothAdapter has: mMainHandler = new Handler(Looper.getMainLooper()) -> main Looper must exist
         try {
             Class<?> looperCls = Class.forName("android.os.Looper");
             try {
                 looperCls.getMethod("prepareMainLooper").invoke(null);
-                System.out.println("Looper.prepareMainLooper -> OK");
+                p("Looper.prepareMainLooper -> OK");
             } catch (Throwable t1) {
-                System.out.println("prepareMainLooper failed: " + describe(t1) + " — trying prepare()");
+                p("prepareMainLooper failed: " + describe(t1) + " ? trying prepare()");
                 looperCls.getMethod("prepare").invoke(null);
-                System.out.println("Looper.prepare -> OK (fallback)");
+                p("Looper.prepare -> OK (fallback)");
             }
         } catch (Throwable t) {
-            System.out.println("Looper setup error: " + describe(t));
+            p("Looper setup error: " + describe(t));
         }
         try {
             run(args);
         } catch (Throwable t) {
-            System.out.println("FATAL: " + describe(t));
+            p("FATAL: " + describe(t));
         }
-        System.out.println("L2capProbe finished");
+        p("L2capProbe finished");
         System.out.flush();
         Runtime.getRuntime().halt(0);
     }
@@ -86,47 +95,47 @@ public class L2capProbe {
             Class<?> bsmCls = Class.forName("android.os.BluetoothServiceManager");
             Object bsm = bsmCls.getDeclaredConstructor().newInstance();
             bfi.getMethod("setBluetoothServiceManager", bsmCls).invoke(null, bsm);
-            System.out.println("adapter strategy4 (BFI init) -> OK");
+            p("adapter strategy4 (BFI init) -> OK");
             Class<?> ac = Class.forName("android.bluetooth.BluetoothAdapter");
             Object a = ac.getMethod("getDefaultAdapter").invoke(null);
-            System.out.println("adapter strategy4 getDefaultAdapter -> " + (a != null ? "OK" : "null"));
+            p("adapter strategy4 getDefaultAdapter -> " + (a != null ? "OK" : "null"));
             if (a != null) return a;
         } catch (Throwable t) {
-            System.out.println("adapter strategy4 error: " + describe(t));
+            p("adapter strategy4 error: " + describe(t));
         }
 
         // 1) public getDefaultAdapter()
         try {
             Class<?> ac = Class.forName("android.bluetooth.BluetoothAdapter");
             Object a = ac.getMethod("getDefaultAdapter").invoke(null);
-            System.out.println("adapter strategy1 (getDefaultAdapter) -> " + (a != null ? "OK" : "null"));
+            p("adapter strategy1 (getDefaultAdapter) -> " + (a != null ? "OK" : "null"));
             if (a != null) return a;
         } catch (Throwable t) {
-            System.out.println("adapter strategy1 error: " + describe(t));
+            p("adapter strategy1 error: " + describe(t));
         }
 
         // 2) ServiceManager("bluetooth_manager") + IBluetoothManager.Stub.asInterface + hidden ctor
         try {
             Class<?> sm = Class.forName("android.os.ServiceManager");
             Object binder = sm.getMethod("getService", String.class).invoke(null, "bluetooth_manager");
-            System.out.println("adapter strategy2 binder -> " + (binder != null ? "OK" : "null"));
+            p("adapter strategy2 binder -> " + (binder != null ? "OK" : "null"));
             if (binder != null) {
                 Class<?> stub = Class.forName("android.bluetooth.IBluetoothManager$Stub");
                 Object mgr = stub.getMethod("asInterface", Class.forName("android.os.IBinder")).invoke(null, binder);
-                System.out.println("adapter strategy2 manager -> " + (mgr != null ? "OK" : "null"));
+                p("adapter strategy2 manager -> " + (mgr != null ? "OK" : "null"));
                 Class<?> attrCls = Class.forName("android.content.AttributionSource");
                 Object attr = attrCls.getMethod("myAttributionSource").invoke(null);
-                System.out.println("adapter strategy2 attribution -> " + (attr != null ? "OK" : "null"));
+                p("adapter strategy2 attribution -> " + (attr != null ? "OK" : "null"));
                 Class<?> ac = Class.forName("android.bluetooth.BluetoothAdapter");
                 Class<?> ibmCls = Class.forName("android.bluetooth.IBluetoothManager");
                 Constructor<?> ctor = ac.getDeclaredConstructor(ibmCls, attrCls);
                 ctor.setAccessible(true);
                 Object a = ctor.newInstance(mgr, attr);
-                System.out.println("adapter strategy2 ctor -> " + (a != null ? "OK" : "null"));
+                p("adapter strategy2 ctor -> " + (a != null ? "OK" : "null"));
                 if (a != null) return a;
             }
         } catch (Throwable t) {
-            System.out.println("adapter strategy2 error: " + describe(t));
+            p("adapter strategy2 error: " + describe(t));
         }
 
         // 3) ActivityThread.systemMain() -> context.getSystemService("bluetooth") -> BluetoothManager.getAdapter()
@@ -136,36 +145,36 @@ public class L2capProbe {
             Object ctx = at.getMethod("getSystemContext").invoke(thread);
             Class<?> ctxCls = Class.forName("android.content.Context");
             Object manager = ctxCls.getMethod("getSystemService", String.class).invoke(ctx, "bluetooth");
-            System.out.println("adapter strategy3 BluetoothManager -> " + (manager != null ? "OK" : "null"));
+            p("adapter strategy3 BluetoothManager -> " + (manager != null ? "OK" : "null"));
             if (manager != null) {
                 Class<?> bmCls = Class.forName("android.bluetooth.BluetoothManager");
                 Object a = bmCls.getMethod("getAdapter").invoke(manager);
-                System.out.println("adapter strategy3 adapter -> " + (a != null ? "OK" : "null"));
+                p("adapter strategy3 adapter -> " + (a != null ? "OK" : "null"));
                 if (a != null) return a;
             }
         } catch (Throwable t) {
-            System.out.println("adapter strategy3 error: " + describe(t));
+            p("adapter strategy3 error: " + describe(t));
         }
         return null;
     }
 
     private static void run(String[] args) throws Exception {
-        System.out.println("getting adapter...");
+        p("getting adapter...");
         Object adapter = getAdapter();
         if (adapter == null) {
-            System.out.println("no bluetooth adapter (all strategies failed)");
+            p("no bluetooth adapter (all strategies failed)");
             return;
         }
-        System.out.println("adapter obtained, getting device...");
+        p("adapter obtained, getting device...");
         Class<?> adapterCls = adapter.getClass();
         String targetMac = args.length > 0 ? args[0].trim() : null;
         Object device = null;
         if (targetMac != null && !targetMac.isEmpty()) {
             try {
                 device = adapterCls.getMethod("getRemoteDevice", String.class).invoke(adapter, targetMac);
-                System.out.println("using MAC from args: " + targetMac);
+                p("using MAC from args: " + targetMac);
             } catch (Throwable t) {
-                System.out.println("getRemoteDevice error: " + describe(t));
+                p("getRemoteDevice error: " + describe(t));
             }
         } else {
             try {
@@ -177,17 +186,17 @@ public class L2capProbe {
                         String mac = null;
                         try { name = (String) dc.getMethod("getName").invoke(d); } catch (Throwable t) {}
                         try { mac = (String) dc.getMethod("getAddress").invoke(d); } catch (Throwable t) {}
-                        System.out.println("bonded: " + name + " | " + mac);
+                        p("bonded: " + name + " | " + mac);
                         if (name != null && name.toLowerCase().contains("xiaomi speaker")) device = d;
                     }
                 }
             } catch (Throwable t) {
-                System.out.println("getBondedDevices error: " + describe(t));
-                System.out.println("Tip: put the speaker MAC into l2cap_mac.txt next to the bat (e.g. AA:BB:CC:DD:EE:FF)");
+                p("getBondedDevices error: " + describe(t));
+                p("Tip: put the speaker MAC into l2cap_mac.txt next to the bat (e.g. AA:BB:CC:DD:EE:FF)");
             }
         }
         if (device == null) {
-            System.out.println("target device not found");
+            p("target device not found");
             return;
         }
         watchdogArmed = false; // adapter + device ok, now the sweep runs
@@ -196,7 +205,7 @@ public class L2capProbe {
         try {
             createL2cap = devCls.getMethod("createL2capSocket", int.class);
         } catch (Throwable t) {
-            System.out.println("no createL2capSocket: " + describe(t));
+            p("no createL2capSocket: " + describe(t));
             return;
         }
         Class<?> sockCls = Class.forName("android.bluetooth.BluetoothSocket");
@@ -218,7 +227,7 @@ public class L2capProbe {
             } catch (Throwable t) {
                 result = t.getClass().getSimpleName() + ": " + t.getMessage();
             }
-            System.out.println("PSM 0x" + Integer.toHexString(psm) + ": " + result);
+            p("PSM 0x" + Integer.toHexString(psm) + ": " + result);
             if ("OPEN".equals(result) && s != null) {
                 opened++;
                 try {
@@ -238,23 +247,23 @@ public class L2capProbe {
                                     int v = buf[i] & 0xFF;
                                     asc.append(v >= 32 && v < 127 ? (char) v : '.');
                                 }
-                                System.out.println("  RX(" + n + "): " + hex);
-                                System.out.println("  ASCII: " + asc);
+                                p("  RX(" + n + "): " + hex);
+                                p("  ASCII: " + asc);
                                 total += n;
                             }
                         } else {
                             try { Thread.sleep(50); } catch (InterruptedException ie) {}
                         }
                     }
-                    if (total == 0) System.out.println("  (silence)");
+                    if (total == 0) p("  (silence)");
                 } catch (Throwable t) {
-                    System.out.println("  read error: " + t);
+                    p("  read error: " + t);
                 }
             }
             if (s != null) {
                 try { close.invoke(s); } catch (Throwable t) {}
             }
         }
-        System.out.println("done, opened=" + opened);
+        p("done, opened=" + opened);
     }
 }
