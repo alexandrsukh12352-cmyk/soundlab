@@ -13,7 +13,35 @@ import java.util.Set;
  * Read-only: connects and listens, sends nothing.
  */
 public class L2capProbe {
+    private static volatile boolean watchdogArmed = true;
+
+    private static void startWatchdog(final int seconds) {
+        Thread w = new Thread(new Runnable() {
+            public void run() {
+                try { Thread.sleep(seconds * 1000L); } catch (InterruptedException e) { return; }
+                if (!watchdogArmed) return;
+                System.out.println("WATCHDOG: still running after " + seconds + "s, thread dump:");
+                for (java.util.Map.Entry<Thread, StackTraceElement[]> e : Thread.getAllStackTraces().entrySet()) {
+                    System.out.println("Thread " + e.getKey().getName() + " [" + e.getKey().getState() + "]");
+                    for (StackTraceElement el : e.getValue()) System.out.println("    at " + el);
+                }
+                System.out.flush();
+                Runtime.getRuntime().halt(3);
+            }
+        });
+        w.setDaemon(true);
+        w.start();
+    }
+
     public static void main(String[] args) {
+        try {
+            System.setOut(new java.io.PrintStream(
+                    new java.io.FileOutputStream(java.io.FileDescriptor.out), true, "UTF-8"));
+        } catch (Throwable t) {
+            System.out.println("setOut error: " + t);
+        }
+        startWatchdog(25);
+        System.out.println("L2capProbe start (buffered=false)");
         // BluetoothAdapter has: mMainHandler = new Handler(Looper.getMainLooper()) -> main Looper must exist
         try {
             Class<?> looperCls = Class.forName("android.os.Looper");
@@ -21,18 +49,21 @@ public class L2capProbe {
                 looperCls.getMethod("prepareMainLooper").invoke(null);
                 System.out.println("Looper.prepareMainLooper -> OK");
             } catch (Throwable t1) {
+                System.out.println("prepareMainLooper failed: " + describe(t1) + " — trying prepare()");
                 looperCls.getMethod("prepare").invoke(null);
                 System.out.println("Looper.prepare -> OK (fallback)");
             }
         } catch (Throwable t) {
-            System.out.println("Looper setup error: " + t);
+            System.out.println("Looper setup error: " + describe(t));
         }
         try {
             run(args);
         } catch (Throwable t) {
-            System.out.println("FATAL: " + t);
-            t.printStackTrace(System.out);
+            System.out.println("FATAL: " + describe(t));
         }
+        System.out.println("L2capProbe finished");
+        System.out.flush();
+        Runtime.getRuntime().halt(0);
     }
 
     private static String describe(Throwable t) {
@@ -119,12 +150,13 @@ public class L2capProbe {
     }
 
     private static void run(String[] args) throws Exception {
-        System.out.println("L2capProbe start");
+        System.out.println("getting adapter...");
         Object adapter = getAdapter();
         if (adapter == null) {
             System.out.println("no bluetooth adapter (all strategies failed)");
             return;
         }
+        System.out.println("adapter obtained, getting device...");
         Class<?> adapterCls = adapter.getClass();
         String targetMac = args.length > 0 ? args[0].trim() : null;
         Object device = null;
@@ -158,12 +190,13 @@ public class L2capProbe {
             System.out.println("target device not found");
             return;
         }
+        watchdogArmed = false; // adapter + device ok, now the sweep runs
         Class<?> devCls = Class.forName("android.bluetooth.BluetoothDevice");
         Method createL2cap;
         try {
             createL2cap = devCls.getMethod("createL2capSocket", int.class);
         } catch (Throwable t) {
-            System.out.println("no createL2capSocket: " + t);
+            System.out.println("no createL2capSocket: " + describe(t));
             return;
         }
         Class<?> sockCls = Class.forName("android.bluetooth.BluetoothSocket");
