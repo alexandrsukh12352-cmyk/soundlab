@@ -5,7 +5,7 @@ set "SELF=%~f0"
 set "DEX=%TEMP%\l2cap_probe.dex"
 set "LOG=%TEMP%\l2cap_probe_log.txt"
 
-powershell -NoProfile -ExecutionPolicy Bypass -Command "$t=[IO.File]::ReadAllText('%SELF%'); $i=$t.IndexOf('::B64BEGIN'); $j=$t.IndexOf('::B64END'); if($i -lt 0 -or $j -lt 0){exit 1}; $b=$t.Substring($i+10,$j-$i-10) -replace '[^A-Za-z0-9+/=]',''; [IO.File]::WriteAllBytes('%DEX%',[Convert]::FromBase64String($b))"
+powershell -NoProfile -ExecutionPolicy Bypass -Command "$t=[IO.File]::ReadAllText('%SELF%'); $m1='::B64'+'START'; $m2='::B64'+'END'; $i=$t.IndexOf($m1); $j=$t.IndexOf($m2); if($i -lt 0 -or $j -lt 0){exit 1}; $b=$t.Substring($i+$m1.Length,$j-$i-$m1.Length) -replace '[^A-Za-z0-9+/=]',''; [IO.File]::WriteAllBytes('%DEX%',[Convert]::FromBase64String($b))"
 if not exist "%DEX%" (
   echo Failed to unpack l2cap_probe.dex
   pause
@@ -38,7 +38,7 @@ echo ========================================================
 pause
 goto :eof
 
-::B64BEGINZGV4CjAzOAD2S5RhyjIByGV3U+amXxfzmTu1jBFVoFCEFAAAcAAAAHhWNBIAAAAAAAAAAMATAABq
+::B64STARTZGV4CjAzOAD2S5RhyjIByGV3U+amXxfzmTu1jBFVoFCEFAAAcAAAAHhWNBIAAAAAAAAAAMATAABq
 AAAAcAAAAB8AAAAYAgAAHQAAAJQCAAACAAAA8AMAACQAAAAABAAAAQAAACAFAABEDwAAQAUAAHoN
 AACHDQAAkg0AAJkNAACpDQAArg0AALUNAAC6DQAAvg0AAMYNAADJDQAAzA0AANUNAADYDQAA3Q0A
 AOMNAADmDQAA6Q0AAPsNAAAMDgAAEA4AABQOAAAYDgAAHA4AACoOAAAvDgAASw4AAGIOAAB5DgAA
