@@ -49,12 +49,12 @@ fun PlayerScreen(vm: AppViewModel) {
             .padding(16.dp),
         verticalArrangement = Arrangement.spacedBy(14.dp)
     ) {
-        // ---------- Сейчас играет ----------
+        // ---------- РЎРµР№С‡Р°СЃ РёРіСЂР°РµС‚ ----------
         Card(Modifier.fillMaxWidth()) {
             Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 val track = vm.tracks.getOrNull(vm.currentIndex)
                 Text(
-                    track?.name ?: "Ничего не играет",
+                    track?.name ?: "РќРёС‡РµРіРѕ РЅРµ РёРіСЂР°РµС‚",
                     style = MaterialTheme.typography.titleMedium,
                     maxLines = 2,
                     overflow = TextOverflow.Ellipsis
@@ -88,11 +88,11 @@ fun PlayerScreen(vm: AppViewModel) {
                     horizontalArrangement = Arrangement.SpaceEvenly,
                     verticalAlignment = Alignment.CenterVertically
                 ) {
-                    TextButton(onClick = { vm.prevTrack() }) { Text("⏮", style = MaterialTheme.typography.titleLarge) }
+                    TextButton(onClick = { vm.prevTrack() }) { Text("вЏ®", style = MaterialTheme.typography.titleLarge) }
                     Button(onClick = { vm.togglePlay() }, shape = CircleShape) {
-                        Text(if (vm.isPlaying) "⏸ Пауза" else "▶ Играть")
+                        Text(if (vm.isPlaying) "вЏё РџР°СѓР·Р°" else "в–¶ РРіСЂР°С‚СЊ")
                     }
-                    TextButton(onClick = { vm.nextTrack() }) { Text("⏭", style = MaterialTheme.typography.titleLarge) }
+                    TextButton(onClick = { vm.nextTrack() }) { Text("вЏ­", style = MaterialTheme.typography.titleLarge) }
                 }
                 vm.playerMessage?.let {
                     Text(it, color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall)
@@ -101,7 +101,7 @@ fun PlayerScreen(vm: AppViewModel) {
                     onClick = { picker.launch(arrayOf("audio/*")) },
                     modifier = Modifier.fillMaxWidth()
                 ) {
-                    Text("Добавить аудиофайлы")
+                    Text("Р”РѕР±Р°РІРёС‚СЊ Р°СѓРґРёРѕС„Р°Р№Р»С‹")
                 }
             }
         }
@@ -111,14 +111,14 @@ fun PlayerScreen(vm: AppViewModel) {
             Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Column(Modifier.weight(1f)) {
-                        Text("DSP-эквалайзер плеера", style = MaterialTheme.typography.titleMedium)
+                        Text("DSP-СЌРєРІР°Р»Р°Р№Р·РµСЂ РїР»РµРµСЂР°", style = MaterialTheme.typography.titleMedium)
                         Text(
-                            "Работает с любым выходом, включая Bluetooth",
+                            "Р Р°Р±РѕС‚Р°РµС‚ СЃ Р»СЋР±С‹Рј РІС‹С…РѕРґРѕРј, РІРєР»СЋС‡Р°СЏ Bluetooth",
                             style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant
                         )
                     }
-                    Switch(checked = vm.playerDspEnabled, onCheckedChange = { vm.setPlayerDspEnabled(it) })
+                    Switch(checked = vm.playerDspEnabled, onCheckedChange = { vm.updatePlayerDspEnabled(it) })
                 }
                 PresetChips(
                     presets = vm.allPresets,
@@ -133,18 +133,18 @@ fun PlayerScreen(vm: AppViewModel) {
                 BandSliders(gains = vm.playerGains, onChange = { i, v -> vm.setPlayerBand(i, v) })
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     OutlinedButton(onClick = { vm.resetPlayerBands() }, modifier = Modifier.weight(1f)) {
-                        Text("Сброс")
+                        Text("РЎР±СЂРѕСЃ")
                     }
                     Button(onClick = { showSave = true }, modifier = Modifier.weight(1f)) {
-                        Text("Сохранить пресет")
+                        Text("РЎРѕС…СЂР°РЅРёС‚СЊ РїСЂРµСЃРµС‚")
                     }
                 }
             }
         }
 
-        // ---------- Треки ----------
+        // ---------- РўСЂРµРєРё ----------
         if (vm.tracks.isNotEmpty()) {
-            Text("Треки (${vm.tracks.size})", style = MaterialTheme.typography.titleSmall)
+            Text("РўСЂРµРєРё (${vm.tracks.size})", style = MaterialTheme.typography.titleSmall)
             vm.tracks.forEachIndexed { index, track ->
                 Card(Modifier.fillMaxWidth()) {
                     Row(Modifier.padding(10.dp), verticalAlignment = Alignment.CenterVertically) {
@@ -160,12 +160,12 @@ fun PlayerScreen(vm: AppViewModel) {
                                 fontWeight = if (index == vm.currentIndex) FontWeight.Bold else FontWeight.Normal
                             )
                             Text(
-                                if (index == vm.currentIndex) "Играет сейчас" else "Нажми, чтобы играть",
+                                if (index == vm.currentIndex) "РРіСЂР°РµС‚ СЃРµР№С‡Р°СЃ" else "РќР°Р¶РјРё, С‡С‚РѕР±С‹ РёРіСЂР°С‚СЊ",
                                 style = MaterialTheme.typography.bodySmall,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant
                             )
                         }
-                        TextButton(onClick = { vm.removeTrack(index) }) { Text("✕") }
+                        TextButton(onClick = { vm.removeTrack(index) }) { Text("вњ•") }
                     }
                 }
             }

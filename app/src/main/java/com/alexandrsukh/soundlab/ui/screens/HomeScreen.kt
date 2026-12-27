@@ -40,7 +40,7 @@ fun HomeScreen(vm: AppViewModel, onOpenTab: (Tab) -> Unit, onOpenSettings: () ->
                 modifier = Modifier.fillMaxWidth().clickable { onOpenSettings() }
             ) {
                 Text(
-                    "Доступно обновление ${vm.updateState.latest?.tag ?: ""} — нажми, чтобы установить",
+                    "Р”РѕСЃС‚СѓРїРЅРѕ РѕР±РЅРѕРІР»РµРЅРёРµ ${vm.updateState.latest?.tag ?: ""} вЂ” РЅР°Р¶РјРё, С‡С‚РѕР±С‹ СѓСЃС‚Р°РЅРѕРІРёС‚СЊ",
                     modifier = Modifier.padding(12.dp),
                     color = MaterialTheme.colorScheme.tertiary
                 )
@@ -50,11 +50,11 @@ fun HomeScreen(vm: AppViewModel, onOpenTab: (Tab) -> Unit, onOpenSettings: () ->
         Card(Modifier.fillMaxWidth()) {
             Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                 Text(
-                    "Активное устройство",
+                    "РђРєС‚РёРІРЅРѕРµ СѓСЃС‚СЂРѕР№СЃС‚РІРѕ",
                     style = MaterialTheme.typography.labelMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
-                Text(vm.activeDevice?.name ?: "—", style = MaterialTheme.typography.headlineSmall)
+                Text(vm.activeDevice?.name ?: "вЂ”", style = MaterialTheme.typography.headlineSmall)
                 Text(
                     vm.activeDevice?.kindLabel ?: "",
                     style = MaterialTheme.typography.bodyMedium,
@@ -62,12 +62,12 @@ fun HomeScreen(vm: AppViewModel, onOpenTab: (Tab) -> Unit, onOpenSettings: () ->
                 )
                 HorizontalDivider(Modifier.padding(vertical = 6.dp))
                 Text(
-                    "Профиль: ${vm.activeProfile?.name ?: "—"}",
+                    "РџСЂРѕС„РёР»СЊ: ${vm.activeProfile?.name ?: "вЂ”"}",
                     style = MaterialTheme.typography.bodyMedium
                 )
                 val preset = vm.allPresets.firstOrNull { it.id == vm.activeProfile?.presetId }
                 Text(
-                    "Автопресет профиля: ${preset?.name ?: "—"}${if (vm.activeProfile?.autoApply == true) "" else " (авто выкл.)"}",
+                    "РђРІС‚РѕРїСЂРµСЃРµС‚ РїСЂРѕС„РёР»СЏ: ${preset?.name ?: "вЂ”"}${if (vm.activeProfile?.autoApply == true) "" else " (Р°РІС‚Рѕ РІС‹РєР».)"}",
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
@@ -78,21 +78,21 @@ fun HomeScreen(vm: AppViewModel, onOpenTab: (Tab) -> Unit, onOpenSettings: () ->
             Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Column(Modifier.weight(1f)) {
-                        Text("Системный EQ", style = MaterialTheme.typography.titleMedium)
+                        Text("РЎРёСЃС‚РµРјРЅС‹Р№ EQ", style = MaterialTheme.typography.titleMedium)
                         Text(
-                            "Все приложения · динамик и провод",
+                            "Р’СЃРµ РїСЂРёР»РѕР¶РµРЅРёСЏ В· РґРёРЅР°РјРёРє Рё РїСЂРѕРІРѕРґ",
                             style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant
                         )
                     }
                     Switch(
                         checked = vm.systemEqEnabled,
-                        onCheckedChange = { vm.setSystemEqEnabled(it) }
+                        onCheckedChange = { vm.updateSystemEqEnabled(it) }
                     )
                 }
                 val sp = vm.allPresets.firstOrNull { it.id == vm.systemPresetId }
-                Text("Пресет: ${sp?.name ?: "—"}", style = MaterialTheme.typography.bodyMedium)
-                TextButton(onClick = { onOpenTab(Tab.EQ) }) { Text("Открыть настройку →") }
+                Text("РџСЂРµСЃРµС‚: ${sp?.name ?: "вЂ”"}", style = MaterialTheme.typography.bodyMedium)
+                TextButton(onClick = { onOpenTab(Tab.EQ) }) { Text("РћС‚РєСЂС‹С‚СЊ РЅР°СЃС‚СЂРѕР№РєСѓ в†’") }
             }
         }
 
@@ -100,31 +100,31 @@ fun HomeScreen(vm: AppViewModel, onOpenTab: (Tab) -> Unit, onOpenSettings: () ->
             Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Column(Modifier.weight(1f)) {
-                        Text("Плеер с DSP", style = MaterialTheme.typography.titleMedium)
+                        Text("РџР»РµРµСЂ СЃ DSP", style = MaterialTheme.typography.titleMedium)
                         Text(
-                            "Любой выход, включая Bluetooth",
+                            "Р›СЋР±РѕР№ РІС‹С…РѕРґ, РІРєР»СЋС‡Р°СЏ Bluetooth",
                             style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant
                         )
                     }
                     Switch(
                         checked = vm.playerDspEnabled,
-                        onCheckedChange = { vm.setPlayerDspEnabled(it) }
+                        onCheckedChange = { vm.updatePlayerDspEnabled(it) }
                     )
                 }
                 val pp = vm.allPresets.firstOrNull { it.id == vm.playerPresetId }
-                Text("Пресет: ${pp?.name ?: "—"}", style = MaterialTheme.typography.bodyMedium)
-                TextButton(onClick = { onOpenTab(Tab.PLAYER) }) { Text("Открыть плеер →") }
+                Text("РџСЂРµСЃРµС‚: ${pp?.name ?: "вЂ”"}", style = MaterialTheme.typography.bodyMedium)
+                TextButton(onClick = { onOpenTab(Tab.PLAYER) }) { Text("РћС‚РєСЂС‹С‚СЊ РїР»РµРµСЂ в†’") }
             }
         }
 
         Card(Modifier.fillMaxWidth()) {
             Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                Text("Как это работает", style = MaterialTheme.typography.titleSmall)
+                Text("РљР°Рє СЌС‚Рѕ СЂР°Р±РѕС‚Р°РµС‚", style = MaterialTheme.typography.titleSmall)
                 Text(
-                    "• Динамик телефона и провод — системный EQ действует на звук любых приложений.\n" +
-                        "• Bluetooth (колонка, наушники, проектор) — Android пускает BT мимо системного EQ, поэтому на BT эквалайзер работает только в нашем плеере с DSP.\n" +
-                        "• Режим «Кино» для проектора: подключил колонку проектора → профиль «Проектор» автоматически ставит пресет «Кино».",
+                    "вЂў Р”РёРЅР°РјРёРє С‚РµР»РµС„РѕРЅР° Рё РїСЂРѕРІРѕРґ вЂ” СЃРёСЃС‚РµРјРЅС‹Р№ EQ РґРµР№СЃС‚РІСѓРµС‚ РЅР° Р·РІСѓРє Р»СЋР±С‹С… РїСЂРёР»РѕР¶РµРЅРёР№.\n" +
+                        "вЂў Bluetooth (РєРѕР»РѕРЅРєР°, РЅР°СѓС€РЅРёРєРё, РїСЂРѕРµРєС‚РѕСЂ) вЂ” Android РїСѓСЃРєР°РµС‚ BT РјРёРјРѕ СЃРёСЃС‚РµРјРЅРѕРіРѕ EQ, РїРѕСЌС‚РѕРјСѓ РЅР° BT СЌРєРІР°Р»Р°Р№Р·РµСЂ СЂР°Р±РѕС‚Р°РµС‚ С‚РѕР»СЊРєРѕ РІ РЅР°С€РµРј РїР»РµРµСЂРµ СЃ DSP.\n" +
+                        "вЂў Р РµР¶РёРј В«РљРёРЅРѕВ» РґР»СЏ РїСЂРѕРµРєС‚РѕСЂР°: РїРѕРґРєР»СЋС‡РёР» РєРѕР»РѕРЅРєСѓ РїСЂРѕРµРєС‚РѕСЂР° в†’ РїСЂРѕС„РёР»СЊ В«РџСЂРѕРµРєС‚РѕСЂВ» Р°РІС‚РѕРјР°С‚РёС‡РµСЃРєРё СЃС‚Р°РІРёС‚ РїСЂРµСЃРµС‚ В«РљРёРЅРѕВ».",
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )

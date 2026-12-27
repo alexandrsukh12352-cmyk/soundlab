@@ -42,18 +42,18 @@ fun SystemEqScreen(vm: AppViewModel) {
             Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Column(Modifier.weight(1f)) {
-                        Text("Системный эквалайзер", style = MaterialTheme.typography.titleMedium)
+                        Text("РЎРёСЃС‚РµРјРЅС‹Р№ СЌРєРІР°Р»Р°Р№Р·РµСЂ", style = MaterialTheme.typography.titleMedium)
                         Text(
                             if (vm.systemEqAvailable) {
-                                "Действует на все приложения: динамик и провод"
+                                "Р”РµР№СЃС‚РІСѓРµС‚ РЅР° РІСЃРµ РїСЂРёР»РѕР¶РµРЅРёСЏ: РґРёРЅР°РјРёРє Рё РїСЂРѕРІРѕРґ"
                             } else {
-                                "Недоступен: ${vm.systemEqError ?: "ошибка"}"
+                                "РќРµРґРѕСЃС‚СѓРїРµРЅ: ${vm.systemEqError ?: "РѕС€РёР±РєР°"}"
                             },
                             style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant
                         )
                     }
-                    Switch(checked = vm.systemEqEnabled, onCheckedChange = { vm.setSystemEqEnabled(it) })
+                    Switch(checked = vm.systemEqEnabled, onCheckedChange = { vm.updateSystemEqEnabled(it) })
                 }
                 val dev = vm.activeDevice
                 if (dev?.isBluetooth == true) {
@@ -62,7 +62,7 @@ fun SystemEqScreen(vm: AppViewModel) {
                         shape = RoundedCornerShape(10.dp)
                     ) {
                         Text(
-                            "Сейчас подключён Bluetooth (${dev.name}). Системный EQ на Bluetooth не действует — для BT используй «Плеер с DSP».",
+                            "РЎРµР№С‡Р°СЃ РїРѕРґРєР»СЋС‡С‘РЅ Bluetooth (${dev.name}). РЎРёСЃС‚РµРјРЅС‹Р№ EQ РЅР° Bluetooth РЅРµ РґРµР№СЃС‚РІСѓРµС‚ вЂ” РґР»СЏ BT РёСЃРїРѕР»СЊР·СѓР№ В«РџР»РµРµСЂ СЃ DSPВ».",
                             modifier = Modifier.padding(10.dp),
                             style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.tertiary
@@ -72,7 +72,7 @@ fun SystemEqScreen(vm: AppViewModel) {
                 val bands = vm.systemEqBands
                 if (bands.isNotEmpty()) {
                     Text(
-                        "Аппаратный эквалайзер: ${bands.size} полос (${bands.joinToString(", ") { it.toInt().toString() }} Гц), диапазон ${vm.systemEqRange.first.toInt()}…${vm.systemEqRange.second.toInt()} дБ",
+                        "РђРїРїР°СЂР°С‚РЅС‹Р№ СЌРєРІР°Р»Р°Р№Р·РµСЂ: ${bands.size} РїРѕР»РѕСЃ (${bands.joinToString(", ") { it.toInt().toString() }} Р“С†), РґРёР°РїР°Р·РѕРЅ ${vm.systemEqRange.first.toInt()}вЂ¦${vm.systemEqRange.second.toInt()} РґР‘",
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
@@ -80,7 +80,7 @@ fun SystemEqScreen(vm: AppViewModel) {
             }
         }
 
-        Text("Пресет", style = MaterialTheme.typography.titleSmall)
+        Text("РџСЂРµСЃРµС‚", style = MaterialTheme.typography.titleSmall)
         PresetChips(
             presets = vm.allPresets,
             selectedId = vm.systemPresetId,
@@ -100,17 +100,17 @@ fun SystemEqScreen(vm: AppViewModel) {
 
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             OutlinedButton(onClick = { vm.resetSystemBands() }, modifier = Modifier.weight(1f)) {
-                Text("Сбросить кривую")
+                Text("РЎР±СЂРѕСЃРёС‚СЊ РєСЂРёРІСѓСЋ")
             }
             Button(onClick = { showSave = true }, modifier = Modifier.weight(1f)) {
-                Text("Сохранить пресет")
+                Text("РЎРѕС…СЂР°РЅРёС‚СЊ РїСЂРµСЃРµС‚")
             }
         }
 
-        Text("Доп. эффекты (системные)", style = MaterialTheme.typography.titleSmall)
-        ParamSlider("Bass Boost", vm.systemBass) { vm.setSystemBass(it) }
-        ParamSlider("Virtualizer (объём)", vm.systemVirt) { vm.setSystemVirt(it) }
-        ParamSlider("Loudness (громкость)", vm.systemLoud) { vm.setSystemLoud(it) }
+        Text("Р”РѕРї. СЌС„С„РµРєС‚С‹ (СЃРёСЃС‚РµРјРЅС‹Рµ)", style = MaterialTheme.typography.titleSmall)
+        ParamSlider("Bass Boost", vm.systemBass) { vm.updateSystemBass(it) }
+        ParamSlider("Virtualizer (РѕР±СЉС‘Рј)", vm.systemVirt) { vm.updateSystemVirt(it) }
+        ParamSlider("Loudness (РіСЂРѕРјРєРѕСЃС‚СЊ)", vm.systemLoud) { vm.updateSystemLoud(it) }
 
         Spacer(Modifier.height(8.dp))
     }

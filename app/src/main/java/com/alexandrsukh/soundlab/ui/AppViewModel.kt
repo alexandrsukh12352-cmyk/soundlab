@@ -62,7 +62,7 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
 
     val allPresets: List<Preset> get() = Presets.builtin + customPresets
 
-    // ---------- системный EQ ----------
+    // ---------- СЃРёСЃС‚РµРјРЅС‹Р№ EQ ----------
     var systemPresetId by mutableStateOf(store.systemPresetId)
         private set
     var systemGains by mutableStateOf<List<Float>>(List(BANDS_HZ.size) { 0f })
@@ -81,7 +81,7 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
     val systemEqBands: List<Float> get() = systemEq.deviceBandFrequencies()
     val systemEqRange: Pair<Float, Float> get() = systemEq.deviceBandRangeDb()
 
-    // ---------- плеер с DSP ----------
+    // ---------- РїР»РµРµСЂ СЃ DSP ----------
     var playerPresetId by mutableStateOf(store.playerPresetId)
         private set
     var playerGains by mutableStateOf<List<Float>>(List(BANDS_HZ.size) { 0f })
@@ -101,14 +101,14 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
     var playerMessage by mutableStateOf<String?>(null)
         private set
 
-    // ---------- устройство ----------
+    // ---------- СѓСЃС‚СЂРѕР№СЃС‚РІРѕ ----------
     var activeDevice by mutableStateOf<OutputInfo?>(null)
         private set
     var activeProfile by mutableStateOf<DeviceProfile?>(null)
         private set
     private var lastDeviceKey: String? = null
 
-    // ---------- обновления ----------
+    // ---------- РѕР±РЅРѕРІР»РµРЅРёСЏ ----------
     var updateState by mutableStateOf(UpdateUiState())
         private set
 
@@ -142,7 +142,7 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
             }
 
             override fun onPlayerError(error: PlaybackException) {
-                playerMessage = "Ошибка плеера: ${error.errorCodeName}"
+                playerMessage = "РћС€РёР±РєР° РїР»РµРµСЂР°: ${error.errorCodeName}"
             }
         })
 
@@ -169,7 +169,7 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
         super.onCleared()
     }
 
-    // ==================== системный EQ ====================
+    // ==================== СЃРёСЃС‚РµРјРЅС‹Р№ EQ ====================
 
     private fun applySystemToEngine() {
         systemEq.apply(systemGains, systemBass, systemVirt, systemLoud, systemEqEnabled)
@@ -200,28 +200,28 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
         applySystemToEngine()
     }
 
-    fun setSystemBass(v: Float) {
+    fun updateSystemBass(v: Float) {
         systemBass = v.coerceIn(0f, 1f)
         applySystemToEngine()
     }
 
-    fun setSystemVirt(v: Float) {
+    fun updateSystemVirt(v: Float) {
         systemVirt = v.coerceIn(0f, 1f)
         applySystemToEngine()
     }
 
-    fun setSystemLoud(v: Float) {
+    fun updateSystemLoud(v: Float) {
         systemLoud = v.coerceIn(0f, 1f)
         applySystemToEngine()
     }
 
-    fun setSystemEqEnabled(on: Boolean) {
+    fun updateSystemEqEnabled(on: Boolean) {
         systemEqEnabled = on
         store.systemEqEnabled = on
         applySystemToEngine()
     }
 
-    // ==================== плеер с DSP ====================
+    // ==================== РїР»РµРµСЂ СЃ DSP ====================
 
     private fun applyPlayerToEngine() {
         playerManager.setDspEnabled(playerDspEnabled)
@@ -247,7 +247,7 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
         applyPlayerToEngine()
     }
 
-    fun setPlayerDspEnabled(on: Boolean) {
+    fun updatePlayerDspEnabled(on: Boolean) {
         playerDspEnabled = on
         store.playerDspEnabled = on
         applyPlayerToEngine()
@@ -282,7 +282,7 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
         }
         return name?.takeIf { it.isNotBlank() }
             ?: uri.lastPathSegment?.substringAfterLast('/')?.takeIf { it.isNotBlank() }
-            ?: "Аудио"
+            ?: "РђСѓРґРёРѕ"
     }
 
     fun removeTrack(index: Int) {
@@ -320,7 +320,7 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
                 player.play()
             }
         } catch (t: Throwable) {
-            playerMessage = t.message ?: "Ошибка плеера"
+            playerMessage = t.message ?: "РћС€РёР±РєР° РїР»РµРµСЂР°"
         }
     }
 
@@ -356,7 +356,7 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
         }
     }
 
-    // ==================== пресеты ====================
+    // ==================== РїСЂРµСЃРµС‚С‹ ====================
 
     fun saveCustomPreset(
         name: String,
@@ -370,13 +370,13 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
         val id = "custom_" + System.currentTimeMillis()
         val preset = Preset(
             id = id,
-            name = name.trim().ifBlank { "Мой пресет" },
-            category = "Мои",
+            name = name.trim().ifBlank { "РњРѕР№ РїСЂРµСЃРµС‚" },
+            category = "РњРѕРё",
             gains = gains.toList(),
             bassBoost = bass.coerceIn(0f, 1f),
             virtualizer = virt.coerceIn(0f, 1f),
             loudness = loud.coerceIn(0f, 1f),
-            description = "Пользовательский пресет",
+            description = "РџРѕР»СЊР·РѕРІР°С‚РµР»СЊСЃРєРёР№ РїСЂРµСЃРµС‚",
             builtin = false
         )
         customPresets = customPresets + preset
@@ -424,7 +424,7 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
         }
     }
 
-    // ==================== устройства и профили ====================
+    // ==================== СѓСЃС‚СЂРѕР№СЃС‚РІР° Рё РїСЂРѕС„РёР»Рё ====================
 
     private fun refreshDevice() {
         val dev = deviceMonitor.currentOutput()
@@ -489,12 +489,12 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
     fun addCustomProfile(name: String, keywords: List<String>, presetId: String) {
         val p = DeviceProfile(
             id = "custom_" + System.currentTimeMillis(),
-            name = name.trim().ifBlank { "Моё устройство" },
+            name = name.trim().ifBlank { "РњРѕС‘ СѓСЃС‚СЂРѕР№СЃС‚РІРѕ" },
             keywords = keywords.map { it.trim() }.filter { it.isNotBlank() },
             presetId = presetId,
             autoApply = true,
             builtin = false,
-            description = "Пользовательский профиль"
+            description = "РџРѕР»СЊР·РѕРІР°С‚РµР»СЊСЃРєРёР№ РїСЂРѕС„РёР»СЊ"
         )
         profiles = profiles + p
         store.saveProfiles(profiles)
@@ -507,7 +507,7 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
         store.saveProfiles(profiles)
     }
 
-    // ==================== OTA-обновления ====================
+    // ==================== OTA-РѕР±РЅРѕРІР»РµРЅРёСЏ ====================
 
     private fun currentVersionName(): String = try {
         val ctx = getApplication<Application>()
@@ -522,18 +522,18 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
         updateState = updateState.copy(
             checking = true,
             error = null,
-            message = if (silent) null else "Проверяю обновления…"
+            message = if (silent) null else "РџСЂРѕРІРµСЂСЏСЋ РѕР±РЅРѕРІР»РµРЅРёСЏвЂ¦"
         )
         viewModelScope.launch {
             val result = withContext(Dispatchers.IO) { runCatching { Updater.fetchLatest() } }
             val info = result.getOrNull()
             val cur = currentVersionName()
             if (info == null) {
-                val err = result.exceptionOrNull()?.message ?: "Релизы не найдены"
+                val err = result.exceptionOrNull()?.message ?: "Р РµР»РёР·С‹ РЅРµ РЅР°Р№РґРµРЅС‹"
                 updateState = updateState.copy(
                     checking = false,
                     error = if (silent) null else err,
-                    message = if (silent) null else "Не удалось проверить: $err"
+                    message = if (silent) null else "РќРµ СѓРґР°Р»РѕСЃСЊ РїСЂРѕРІРµСЂРёС‚СЊ: $err"
                 )
             } else {
                 val newer = Updater.isNewer(info.versionName, cur)
@@ -541,7 +541,7 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
                     checking = false,
                     latest = info,
                     hasUpdate = newer,
-                    message = if (silent) null else if (newer) "Доступно обновление ${info.tag}" else "Установлена последняя версия ($cur)"
+                    message = if (silent) null else if (newer) "Р”РѕСЃС‚СѓРїРЅРѕ РѕР±РЅРѕРІР»РµРЅРёРµ ${info.tag}" else "РЈСЃС‚Р°РЅРѕРІР»РµРЅР° РїРѕСЃР»РµРґРЅСЏСЏ РІРµСЂСЃРёСЏ ($cur)"
                 )
             }
         }
@@ -552,7 +552,7 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
         if (updateState.downloading) return
         val ctx = getApplication<Application>()
         val file = File(ctx.cacheDir, "update.apk")
-        updateState = updateState.copy(downloading = true, progress = 0, error = null, message = "Скачиваю обновление…")
+        updateState = updateState.copy(downloading = true, progress = 0, error = null, message = "РЎРєР°С‡РёРІР°СЋ РѕР±РЅРѕРІР»РµРЅРёРµвЂ¦")
         viewModelScope.launch {
             val result = withContext(Dispatchers.IO) {
                 runCatching {
@@ -564,8 +564,8 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
             if (result.isFailure) {
                 updateState = updateState.copy(
                     downloading = false,
-                    error = result.exceptionOrNull()?.message ?: "Ошибка загрузки",
-                    message = "Не удалось скачать обновление"
+                    error = result.exceptionOrNull()?.message ?: "РћС€РёР±РєР° Р·Р°РіСЂСѓР·РєРё",
+                    message = "РќРµ СѓРґР°Р»РѕСЃСЊ СЃРєР°С‡Р°С‚СЊ РѕР±РЅРѕРІР»РµРЅРёРµ"
                 )
                 return@launch
             }
@@ -573,15 +573,15 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
             if (!ctx.packageManager.canRequestPackageInstalls()) {
                 updateState = updateState.copy(
                     needPermission = true,
-                    message = "Разреши установку обновлений для SoundLab"
+                    message = "Р Р°Р·СЂРµС€Рё СѓСЃС‚Р°РЅРѕРІРєСѓ РѕР±РЅРѕРІР»РµРЅРёР№ РґР»СЏ SoundLab"
                 )
             } else {
                 Updater.installApk(ctx, file) { status ->
                     updateState = updateState.copy(
                         message = when {
-                            status == "NO_PERMISSION" -> "Нужно разрешение на установку"
+                            status == "NO_PERMISSION" -> "РќСѓР¶РЅРѕ СЂР°Р·СЂРµС€РµРЅРёРµ РЅР° СѓСЃС‚Р°РЅРѕРІРєСѓ"
                             status.startsWith("ERROR") -> status
-                            else -> "Запускаю установщик…"
+                            else -> "Р—Р°РїСѓСЃРєР°СЋ СѓСЃС‚Р°РЅРѕРІС‰РёРєвЂ¦"
                         },
                         needPermission = status == "NO_PERMISSION"
                     )
@@ -594,17 +594,17 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
         val ctx = getApplication<Application>()
         val file = File(ctx.cacheDir, "update.apk")
         if (!file.exists()) {
-            updateState = updateState.copy(message = "Файл обновления не найден — скачай заново", needPermission = false)
+            updateState = updateState.copy(message = "Р¤Р°Р№Р» РѕР±РЅРѕРІР»РµРЅРёСЏ РЅРµ РЅР°Р№РґРµРЅ вЂ” СЃРєР°С‡Р°Р№ Р·Р°РЅРѕРІРѕ", needPermission = false)
             return
         }
         if (!ctx.packageManager.canRequestPackageInstalls()) {
-            updateState = updateState.copy(needPermission = true, message = "Разреши установку обновлений для SoundLab")
+            updateState = updateState.copy(needPermission = true, message = "Р Р°Р·СЂРµС€Рё СѓСЃС‚Р°РЅРѕРІРєСѓ РѕР±РЅРѕРІР»РµРЅРёР№ РґР»СЏ SoundLab")
             return
         }
-        updateState = updateState.copy(needPermission = false, message = "Запускаю установщик…")
+        updateState = updateState.copy(needPermission = false, message = "Р—Р°РїСѓСЃРєР°СЋ СѓСЃС‚Р°РЅРѕРІС‰РёРєвЂ¦")
         Updater.installApk(ctx, file) { status ->
             updateState = updateState.copy(
-                message = if (status == "NO_PERMISSION") "Нужно разрешение на установку" else status,
+                message = if (status == "NO_PERMISSION") "РќСѓР¶РЅРѕ СЂР°Р·СЂРµС€РµРЅРёРµ РЅР° СѓСЃС‚Р°РЅРѕРІРєСѓ" else status,
                 needPermission = status == "NO_PERMISSION"
             )
         }
