@@ -14,13 +14,18 @@ import java.util.Set;
  */
 public class L2capProbe {
     public static void main(String[] args) {
-        // BluetoothAdapter creates a Handler in its constructor -> needs a Looper on this thread
+        // BluetoothAdapter has: mMainHandler = new Handler(Looper.getMainLooper()) -> main Looper must exist
         try {
             Class<?> looperCls = Class.forName("android.os.Looper");
-            looperCls.getMethod("prepare").invoke(null);
-            System.out.println("Looper.prepare -> OK");
+            try {
+                looperCls.getMethod("prepareMainLooper").invoke(null);
+                System.out.println("Looper.prepareMainLooper -> OK");
+            } catch (Throwable t1) {
+                looperCls.getMethod("prepare").invoke(null);
+                System.out.println("Looper.prepare -> OK (fallback)");
+            }
         } catch (Throwable t) {
-            System.out.println("Looper.prepare error: " + t);
+            System.out.println("Looper setup error: " + t);
         }
         try {
             run(args);
