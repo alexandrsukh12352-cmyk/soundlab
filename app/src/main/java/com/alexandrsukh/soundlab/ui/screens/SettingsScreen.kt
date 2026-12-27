@@ -35,7 +35,7 @@ import com.alexandrsukh.soundlab.ota.Updater
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun SettingsScreen(vm: AppViewModel, onBack: () -> Unit) {
+fun SettingsScreen(vm: AppViewModel, onBack: () -> Unit, onOpenProbe: () -> Unit = {}) {
     val context = LocalContext.current
     val versionName = remember {
         try {
@@ -155,6 +155,20 @@ fun SettingsScreen(vm: AppViewModel, onBack: () -> Unit) {
                             style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.error
                         )
+                    }
+                }
+            }
+
+            Card(Modifier.fillMaxWidth()) {
+                Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Text("Эксперимент: проба колонки", style = MaterialTheme.typography.titleMedium)
+                    Text(
+                        "Попытка достучаться до проприетарного сервиса Xiaomi-колонки (UUID 6d69636f, «mico») напрямую, без Xiaomi Home. Пока только чтение: подключение и лог входящих байтов.",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                    Button(onClick = onOpenProbe, modifier = Modifier.fillMaxWidth()) {
+                        Text("Открыть пробник")
                     }
                 }
             }

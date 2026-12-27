@@ -38,9 +38,12 @@ fun SoundLabApp(vm: AppViewModel) {
     SoundLabTheme {
         var tab by remember { mutableStateOf(Tab.HOME) }
         var showSettings by remember { mutableStateOf(false) }
+        var showProbe by remember { mutableStateOf(false) }
 
-        if (showSettings) {
-            SettingsScreen(vm = vm, onBack = { showSettings = false })
+        if (showProbe) {
+            SpeakerProbeScreen(onBack = { showProbe = false })
+        } else if (showSettings) {
+            SettingsScreen(vm = vm, onBack = { showSettings = false }, onOpenProbe = { showProbe = true })
         } else {
             Scaffold(
                 containerColor = MaterialTheme.colorScheme.background,
