@@ -14,6 +14,14 @@ import java.util.Set;
  */
 public class L2capProbe {
     public static void main(String[] args) {
+        // BluetoothAdapter creates a Handler in its constructor -> needs a Looper on this thread
+        try {
+            Class<?> looperCls = Class.forName("android.os.Looper");
+            looperCls.getMethod("prepare").invoke(null);
+            System.out.println("Looper.prepare -> OK");
+        } catch (Throwable t) {
+            System.out.println("Looper.prepare error: " + t);
+        }
         try {
             run(args);
         } catch (Throwable t) {
@@ -113,22 +121,32 @@ public class L2capProbe {
             return;
         }
         Class<?> adapterCls = adapter.getClass();
-        Object bonded = adapterCls.getMethod("getBondedDevices").invoke(adapter);
         String targetMac = args.length > 0 ? args[0].trim() : null;
         Object device = null;
-        if (bonded instanceof Set) {
-            for (Object d : (Set<?>) bonded) {
-                Class<?> dc = d.getClass();
-                String name = null;
-                String mac = null;
-                try { name = (String) dc.getMethod("getName").invoke(d); } catch (Throwable t) {}
-                try { mac = (String) dc.getMethod("getAddress").invoke(d); } catch (Throwable t) {}
-                System.out.println("bonded: " + name + " | " + mac);
-                if (targetMac == null) {
-                    if (name != null && name.toLowerCase().contains("xiaomi speaker")) device = d;
-                } else if (mac != null && mac.equalsIgnoreCase(targetMac)) {
-                    device = d;
+        if (targetMac != null && !targetMac.isEmpty()) {
+            try {
+                device = adapterCls.getMethod("getRemoteDevice", String.class).invoke(adapter, targetMac);
+                System.out.println("using MAC from args: " + targetMac);
+            } catch (Throwable t) {
+                System.out.println("getRemoteDevice error: " + describe(t));
+            }
+        } else {
+            try {
+                Object bonded = adapterCls.getMethod("getBondedDevices").invoke(adapter);
+                if (bonded instanceof Set) {
+                    for (Object d : (Set<?>) bonded) {
+                        Class<?> dc = d.getClass();
+                        String name = null;
+                        String mac = null;
+                        try { name = (String) dc.getMethod("getName").invoke(d); } catch (Throwable t) {}
+                        try { mac = (String) dc.getMethod("getAddress").invoke(d); } catch (Throwable t) {}
+                        System.out.println("bonded: " + name + " | " + mac);
+                        if (name != null && name.toLowerCase().contains("xiaomi speaker")) device = d;
+                    }
                 }
+            } catch (Throwable t) {
+                System.out.println("getBondedDevices error: " + describe(t));
+                System.out.println("Tip: put the speaker MAC into l2cap_mac.txt next to the bat (e.g. AA:BB:CC:DD:EE:FF)");
             }
         }
         if (device == null) {
