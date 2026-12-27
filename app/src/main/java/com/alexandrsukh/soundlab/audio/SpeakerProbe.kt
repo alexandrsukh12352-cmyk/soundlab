@@ -79,15 +79,23 @@ object SpeakerProbe {
             try { s.close() } catch (_: Throwable) {}
         }
 
-        // 3) L2CAP PSM 1..30 (скрытый API createL2capSocket)
-        val l2capMethod: Method? = try {
-            device.javaClass.getMethod("createL2capSocket", Int::class.javaPrimitiveType)
-        } catch (_: Throwable) {
-            null
+        // 3) L2CAP PSM 1..30 (скрытый API createL2capSocket / createInsecureL2capSocket)
+        var l2capMethod: Method? = null
+        var l2capErr: String? = null
+        for (name in listOf("createL2capSocket", "createInsecureL2capSocket")) {
+            try {
+                l2capMethod = device.javaClass.getMethod(name, Int::class.javaPrimitiveType)
+                sb.appendLine("L2CAP: найден метод $name")
+                break
+            } catch (t: Throwable) {
+                l2capErr = "${t.javaClass.simpleName}: ${t.message}"
+            }
         }
         if (l2capMethod == null) {
-            sb.appendLine("L2CAP: createL2capSocket недоступен на этом Android (hidden API)")
+            sb.appendLine("L2CAP: методы недоступны ($l2capErr)")
+            sb.appendLine("Подсказка: на ПК запусти Enable-HiddenApi.bat (adb), затем перезапусти SoundLab.")
         } else {
+            val l2Method = l2capMethod
             sb.appendLine("--- L2CAP PSM 1..30 ---")
             val l2Start = System.currentTimeMillis()
             for (psm in 1..30) {
@@ -95,7 +103,7 @@ object SpeakerProbe {
                     sb.appendLine("  (стоп по времени на PSM $psm)")
                     break
                 }
-                val s = tryOpenL2cap(device, l2capMethod, psm) ?: continue
+                val s = tryOpenL2cap(device, l2Method, psm) ?: continue
                 sb.appendLine("PSM $psm: ОТКРЫТ")
                 readSome(s, listenMs, sb)
                 try { s.close() } catch (_: Throwable) {}
