@@ -59,7 +59,10 @@ object Presets {
         p("blues", "Блюз", "Джаз/Блюз", listOf(3f, 2f, 1f, 0f, 0f, 1f, 2f, 2f, 2f, 1f)),
         p("retro80", "Ретро 80-е", "Ретро", listOf(3f, 2f, 1f, 0f, 0f, 1f, 2f, 3f, 3f, 2f)),
         p("oldschool", "Old School", "Ретро", listOf(3f, 2f, 1f, 0f, -1f, 0f, 1f, 2f, 2f, 1f)),
-        p("country", "Кантри", "Акустика", listOf(2f, 1f, 0f, 1f, 1f, 1f, 2f, 2f, 2f, 1f))
+        p("country", "Кантри", "Акустика", listOf(2f, 1f, 0f, 1f, 1f, 1f, 2f, 2f, 2f, 1f)),
+
+        p("nothing_rtings_autoeq", "Nothing Ear (a) · AutoEq Rtings", "AutoEq", listOf(-2.1f, -2.2f, -1.5f, -0.9f, 1.6f, 1.4f, 0.1f, -2.2f, 0.8f, 12f), description = "AutoEq (Rtings, B&K 5128) — к нейтральному звуку"),
+        p("nothing_dhrme_autoeq", "Nothing Ear (a) · AutoEq DHRME", "AutoEq", listOf(-4.2f, -3.5f, -1.6f, 0.9f, -2.2f, 0.5f, -0.1f, 2.3f, 1.5f, 7.9f), description = "AutoEq (DHRME) — к нейтральному звуку")
     )
 
     val categories: List<String> get() = builtin.map { it.category }.distinct()
