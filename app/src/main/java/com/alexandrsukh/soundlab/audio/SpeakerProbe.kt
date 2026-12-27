@@ -21,7 +21,9 @@ import java.util.UUID
  */
 object SpeakerProbe {
 
-    val MICO_UUID: UUID = UUID.fromString("6d69636f-0000-1000-8000-00805f9b34fb")
+    // Реальный 128-битный UUID сервиса mico из кеша SDP колонки Xiaomi Speaker-6823
+    // (НЕ base-UUID 6d69636f-0000-1000-8000-00805f9b34fb — из-за него SDP и падал)
+    val MICO_UUID: UUID = UUID.fromString("6d69636f-b6d4-871f-40ac-7f0548477f0e")
 
     data class BondedDevice(val name: String, val address: String)
 
@@ -57,6 +59,7 @@ object SpeakerProbe {
         }
 
         // 1) SDP-сервис mico: secure + insecure
+        var micoOpened = false
         for (secure in listOf(true, false)) {
             val tag = if (secure) "SDP secure" else "SDP insecure"
             try {
@@ -66,12 +69,17 @@ object SpeakerProbe {
                     device.createInsecureRfcommSocketToServiceRecord(MICO_UUID)
                 }
                 s.connect()
-                sb.appendLine("$tag: ОТКРЫТ")
-                readSome(s, listenMs, sb)
+                micoOpened = true
+                sb.appendLine("$tag: ОТКРЫТ (mico!)")
+                readSome(s, maxOf(listenMs, 3000), sb)
                 try { s.close() } catch (_: Throwable) {}
             } catch (t: Throwable) {
                 sb.appendLine("$tag: ${t.javaClass.simpleName}: ${t.message}")
             }
+        }
+        if (micoOpened) {
+            sb.appendLine("mico открыт по SDP — перебор каналов/L2CAP пропущен.")
+            return@withContext sb.toString()
         }
 
         // 2) RFCOMM-каналы 1..24
