@@ -163,12 +163,20 @@ fun SettingsScreen(vm: AppViewModel, onBack: () -> Unit, onOpenProbe: () -> Unit
                 Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                     Text("О приложении", style = MaterialTheme.typography.titleMedium)
                     Text(
-                        "SoundLab — гибкое управление звуком: системный эквалайзер (динамик/провод), плеер с DSP-эквалайзером (работает и через Bluetooth), профили устройств и пресеты.",
+                        "SoundLab — гибкое управление звуком: системный эквалайзер, профили устройств и пресеты.",
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
                     Text(
-                        "Bluetooth: на Redmi Note 13 Pro+ (HyperOS 3) системные эффекты сессии 0 включены в цепочку A2DP-выхода, поэтому системный EQ работает и на Bluetooth. На части других прошивок BT идёт мимо системного EQ — там эквалайзер работает в нашем плеере с DSP.",
+                        "Системный EQ действует на звук всех приложений: динамик, провод и (на Redmi Note 13 Pro+) Bluetooth. Профиль устройства автоматически включает свой пресет при подключении. Встроенный Dolby Atmos можно открыть с Главной — наш EQ работает вместе с ним.",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                    Text("Как это работает", style = MaterialTheme.typography.titleMedium)
+                    Text(
+                        "• Пресеты (рок, панк, гранж, кино, ночь, бас, AutoEq…) применяются ко всем приложениям.\n" +
+                            "• «Работать в фоне» держит EQ включённым после закрытия приложения (уведомление).\n" +
+                            "• Каталог пресетов — кнопкой «Пресеты» на Главной или «Сменить» в Эквалайзере.",
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )

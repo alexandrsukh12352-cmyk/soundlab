@@ -14,6 +14,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.HorizontalDivider
@@ -21,7 +22,6 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -74,18 +74,19 @@ fun HomeScreen(
                 modifier = Modifier.fillMaxWidth().clickable { onOpenSettings() }
             ) {
                 Text(
-                    "Доступно обновление ${vm.updateState.latest?.tag ?: ""} — нажми, чтобы установить",
-                    modifier = Modifier.padding(12.dp),
-                    color = MaterialTheme.colorScheme.tertiary
+                    "Доступно обновление ${vm.updateState.latest?.tag ?: ""} →",
+                    modifier = Modifier.padding(horizontal = 14.dp, vertical = 10.dp),
+                    color = MaterialTheme.colorScheme.tertiary,
+                    style = MaterialTheme.typography.bodyMedium
                 )
             }
         }
 
-        // Активное устройство + EQ
+        // Основная карточка: устройство + эквалайзер + пресет
         Card(Modifier.fillMaxWidth()) {
             Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                 Text(
-                    "Активное устройство",
+                    "Подключено",
                     style = MaterialTheme.typography.labelMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
@@ -99,9 +100,9 @@ fun HomeScreen(
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Column(Modifier.weight(1f)) {
                         Text("Системный эквалайзер", style = MaterialTheme.typography.titleMedium)
-                        val sp = vm.allPresets.firstOrNull { it.id == vm.systemPresetId }
+                        val presetName = vm.allPresets.firstOrNull { it.id == vm.systemPresetId }?.name ?: "—"
                         Text(
-                            "Пресет: ${sp?.name ?: "—"}",
+                            if (vm.systemModified) "Пресет: $presetName · изменён" else "Пресет: $presetName",
                             style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant
                         )
@@ -111,80 +112,71 @@ fun HomeScreen(
                         onCheckedChange = { vm.updateSystemEqEnabled(it) }
                     )
                 }
-                TextButton(onClick = { onOpenTab(Tab.EQ) }) { Text("Открыть эквалайзер →") }
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Button(
+                        onClick = { onOpenTab(Tab.EQ) },
+                        modifier = Modifier.weight(1f)
+                    ) { Text("Настроить звук") }
+                    OutlinedButton(
+                        onClick = onOpenPresets,
+                        modifier = Modifier.weight(1f)
+                    ) { Text("Пресеты") }
+                }
             }
         }
 
-        // Фоновая работа
+        // Компактная строка: работа в фоне
         Card(Modifier.fillMaxWidth()) {
-            Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    Column(Modifier.weight(1f)) {
-                        Text("Работать в фоне", style = MaterialTheme.typography.titleMedium)
-                        Text(
-                            "EQ остаётся активным после закрытия приложения (уведомление + автозапуск)",
-                            style = MaterialTheme.typography.bodySmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant
-                        )
-                    }
-                    Switch(
-                        checked = vm.backgroundEnabled,
-                        onCheckedChange = { vm.updateBackgroundEnabled(it) }
-                    )
-                }
-                if (vm.backgroundEnabled) {
+            Row(
+                modifier = Modifier.padding(horizontal = 16.dp, vertical = 10.dp),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Column(Modifier.weight(1f)) {
+                    Text("Работать в фоне", style = MaterialTheme.typography.titleMedium)
                     Text(
-                        "Если система всё равно выгружает приложение — разреши автозапуск и сними ограничение батареи для SoundLab.",
+                        if (vm.backgroundEnabled) "Включено: EQ не отключается после закрытия" else "Выключено",
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
                 }
+                Switch(
+                    checked = vm.backgroundEnabled,
+                    onCheckedChange = { vm.updateBackgroundEnabled(it) }
+                )
             }
         }
 
-        // Dolby Atmos
+        // Компактная строка: Dolby Atmos
         Card(Modifier.fillMaxWidth()) {
-            Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                Text("Dolby Atmos (встроенный)", style = MaterialTheme.typography.titleMedium)
-                Text(
-                    "Наш EQ и встроенный Dolby работают вместе — оба эффекта в системной цепочке. Управлять Dolby из стороннего приложения Android не даёт: открой его настройки кнопкой ниже (профили/эквалайзер Dolby), а наш EQ будет добавляться поверх.",
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                )
-                OutlinedButton(
-                    onClick = { openSystemSoundEffects(context) },
-                    modifier = Modifier.fillMaxWidth()
-                ) {
-                    Text("Открыть звуковые эффекты Dolby")
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .clickable { openSystemSoundEffects(context) }
+                    .padding(horizontal = 16.dp, vertical = 14.dp),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Column(Modifier.weight(1f)) {
+                    Text("Dolby Atmos (встроенный)", style = MaterialTheme.typography.titleMedium)
+                    Text(
+                        "Открыть системные звуковые эффекты",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
                 }
-            }
-        }
-
-        // Пресеты
-        Card(Modifier.fillMaxWidth()) {
-            Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                Text("Пресеты и AutoEq", style = MaterialTheme.typography.titleMedium)
                 Text(
-                    "${vm.allPresets.size} пресетов: рок, панк, гранж, кино, ночь, бас, AutoEq для Nothing Ear (a) и JBL Tune 770NC…",
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                )
-                TextButton(onClick = onOpenPresets) { Text("Открыть каталог →") }
-            }
-        }
-
-        // Как это работает
-        Card(Modifier.fillMaxWidth()) {
-            Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                Text("Как это работает", style = MaterialTheme.typography.titleSmall)
-                Text(
-                    "• Системный EQ действует на звук всех приложений: динамик, провод и (на Redmi Note 13 Pro+) Bluetooth.\n" +
-                        "• Профиль устройства автоматически включает свой пресет при подключении (колонка, наушники, проектор → «Кино»).\n" +
-                        "• Фоновая работа держит EQ включённым, пока приложение не выгружено системой.",
-                    style = MaterialTheme.typography.bodySmall,
+                    "›",
+                    style = MaterialTheme.typography.headlineSmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
             }
+        }
+
+        if (vm.backgroundEnabled) {
+            Text(
+                "Если система всё равно выгружает приложение — разреши автозапуск и сними ограничение батареи для SoundLab.",
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
         }
         Spacer(Modifier.height(8.dp))
     }

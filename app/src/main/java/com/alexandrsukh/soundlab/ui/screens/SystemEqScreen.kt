@@ -63,7 +63,7 @@ fun SystemEqScreen(vm: AppViewModel, onOpenPresets: () -> Unit = {}) {
                         shape = RoundedCornerShape(10.dp)
                     ) {
                         Text(
-                            "Подключён Bluetooth (${dev.name}). На Redmi Note 13 Pro+ системный EQ применяется и к Bluetooth (эффекты сессии 0 в A2DP-выходе). Если изменения не слышны — используй «Плеер с DSP».",
+                            "Подключён Bluetooth (${dev.name}). Поддержка системного EQ на Bluetooth зависит от устройства — на Redmi Note 13 Pro+ работает.",
                             modifier = Modifier.padding(10.dp),
                             style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.tertiary
@@ -81,13 +81,15 @@ fun SystemEqScreen(vm: AppViewModel, onOpenPresets: () -> Unit = {}) {
             }
         }
 
-        Text("Пресет", style = MaterialTheme.typography.titleSmall)
-        PresetChips(
-            presets = vm.allPresets,
-            selectedId = vm.systemPresetId,
-            onSelect = { vm.selectSystemPreset(it) }
-        )
-        TextButton(onClick = onOpenPresets) { Text("Каталог пресетов (с категориями и AutoEq) →") }
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            val presetName = vm.allPresets.firstOrNull { it.id == vm.systemPresetId }?.name ?: "—"
+            Text(
+                if (vm.systemModified) "Ручная настройка · изменён" else "Пресет: $presetName",
+                style = MaterialTheme.typography.titleSmall,
+                modifier = Modifier.weight(1f)
+            )
+            TextButton(onClick = onOpenPresets) { Text("Сменить →") }
+        }
 
         Card(Modifier.fillMaxWidth()) {
             Column(Modifier.padding(12.dp)) {
@@ -102,7 +104,7 @@ fun SystemEqScreen(vm: AppViewModel, onOpenPresets: () -> Unit = {}) {
 
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             OutlinedButton(onClick = { vm.resetSystemBands() }, modifier = Modifier.weight(1f)) {
-                Text("Сбросить кривую")
+                Text("Сбросить всё")
             }
             Button(onClick = { showSave = true }, modifier = Modifier.weight(1f)) {
                 Text("Сохранить пресет")

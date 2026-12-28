@@ -33,7 +33,7 @@ import androidx.compose.ui.unit.sp
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun PresetsScreen(vm: AppViewModel, onAppliedToSystem: () -> Unit) {
+fun PresetsScreen(vm: AppViewModel, onApplied: () -> Unit = {}) {
     var category by remember { mutableStateOf("Все") }
     val categories = listOf("Все") + vm.allPresets.map { it.category }.distinct()
     val filtered = if (category == "Все") vm.allPresets else vm.allPresets.filter { it.category == category }
@@ -76,24 +76,16 @@ fun PresetsScreen(vm: AppViewModel, onAppliedToSystem: () -> Unit) {
                             gains = p.gains,
                             modifier = Modifier.fillMaxWidth().height(70.dp)
                         )
-                        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                            Button(
-                                onClick = {
-                                    vm.selectSystemPreset(p.id)
-                                    onAppliedToSystem()
-                                },
-                                modifier = Modifier.weight(1f),
-                                contentPadding = PaddingValues(horizontal = 8.dp, vertical = 6.dp)
-                            ) {
-                                Text("В системный EQ", fontSize = 12.sp)
-                            }
-                            FilledTonalButton(
-                                onClick = { vm.selectPlayerPreset(p.id) },
-                                modifier = Modifier.weight(1f),
-                                contentPadding = PaddingValues(horizontal = 8.dp, vertical = 6.dp)
-                            ) {
-                                Text("В плеер (DSP)", fontSize = 12.sp)
-                            }
+                        val selected = p.id == vm.systemPresetId && !vm.systemModified
+                        Button(
+                            onClick = {
+                                vm.selectSystemPreset(p.id)
+                                onApplied()
+                            },
+                            modifier = Modifier.fillMaxWidth(),
+                            contentPadding = PaddingValues(horizontal = 8.dp, vertical = 6.dp)
+                        ) {
+                            Text(if (selected) "✓ Выбран" else "Применить")
                         }
                     }
                 }

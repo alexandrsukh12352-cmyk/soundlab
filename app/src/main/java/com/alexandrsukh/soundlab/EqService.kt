@@ -21,6 +21,7 @@ class EqService : Service() {
 
     override fun onCreate() {
         super.onCreate()
+        running = true
         val nm = getSystemService(NotificationManager::class.java)
         val ch = NotificationChannel(
             CHANNEL_ID,
@@ -40,6 +41,11 @@ class EqService : Service() {
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int = START_STICKY
 
     override fun onBind(intent: Intent?): IBinder? = null
+
+    override fun onDestroy() {
+        running = false
+        super.onDestroy()
+    }
 
     private fun buildNotification(): Notification {
         val pi = PendingIntent.getActivity(
@@ -61,6 +67,9 @@ class EqService : Service() {
         const val CHANNEL_ID = "soundlab_eq"
         const val NOTIF_ID = 1001
 
+        @Volatile
+        private var running = false
+
         fun start(context: Context) {
             try {
                 ContextCompat.startForegroundService(context, Intent(context, EqService::class.java))
@@ -71,6 +80,29 @@ class EqService : Service() {
         fun stop(context: Context) {
             try {
                 context.stopService(Intent(context, EqService::class.java))
+            } catch (_: Throwable) {
+            }
+        }
+
+        /** Обновляет текст уведомления под реальное состояние эквалайзера (если сервис запущен). */
+        fun update(context: Context, enabled: Boolean) {
+            if (!running) return
+            try {
+                val nm = context.getSystemService(NotificationManager::class.java)
+                val pi = PendingIntent.getActivity(
+                    context,
+                    0,
+                    Intent(context, MainActivity::class.java),
+                    PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
+                )
+                val n = NotificationCompat.Builder(context, CHANNEL_ID)
+                    .setSmallIcon(R.drawable.ic_launcher_foreground)
+                    .setContentTitle("SoundLab")
+                    .setContentText(if (enabled) "Эквалайзер включён" else "Эквалайзер выключен")
+                    .setOngoing(true)
+                    .setContentIntent(pi)
+                    .build()
+                nm.notify(NOTIF_ID, n)
             } catch (_: Throwable) {
             }
         }

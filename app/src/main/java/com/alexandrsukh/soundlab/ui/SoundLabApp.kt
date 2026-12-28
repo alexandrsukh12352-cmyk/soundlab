@@ -26,7 +26,7 @@ import androidx.compose.ui.unit.sp
 import com.alexandrsukh.soundlab.ui.theme.SoundLabTheme
 
 enum class Tab(val title: String, val emoji: String) {
-    HOME("SoundLab", "🏠"),
+    HOME("Главная", "🏠"),
     EQ("Эквалайзер", "🎚"),
     DEVICES("Устройства", "📡")
 }
@@ -62,10 +62,7 @@ fun SoundLabApp(vm: AppViewModel) {
                     }
                 ) { padding ->
                     Box(Modifier.padding(padding).fillMaxSize()) {
-                        PresetsScreen(vm, onAppliedToSystem = {
-                            showPresets = false
-                            tab = Tab.EQ
-                        })
+                        PresetsScreen(vm, onApplied = { showPresets = false })
                     }
                 }
             }
@@ -75,7 +72,7 @@ fun SoundLabApp(vm: AppViewModel) {
                     containerColor = MaterialTheme.colorScheme.background,
                     topBar = {
                         CenterAlignedTopAppBar(
-                            title = { Text(tab.title) },
+                            title = { Text(if (tab == Tab.HOME) "SoundLab" else tab.title) },
                             colors = TopAppBarDefaults.centerAlignedTopAppBarColors(
                                 containerColor = MaterialTheme.colorScheme.background
                             ),
@@ -93,7 +90,7 @@ fun SoundLabApp(vm: AppViewModel) {
                                     selected = tab == t,
                                     onClick = { tab = t },
                                     icon = { Text(t.emoji, fontSize = 18.sp) },
-                                    label = { Text(t.title, fontSize = 10.sp, maxLines = 1) }
+                                    label = { Text(t.title, fontSize = 11.sp, maxLines = 1) }
                                 )
                             }
                         }

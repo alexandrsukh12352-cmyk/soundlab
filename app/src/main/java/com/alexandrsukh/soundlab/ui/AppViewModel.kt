@@ -76,6 +76,8 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
         private set
     var systemEqEnabled by mutableStateOf(store.systemEqEnabled)
         private set
+    var systemModified by mutableStateOf(false)
+        private set
 
     val systemEqAvailable: Boolean get() = systemEq.available
     val systemEqError: String? get() = systemEq.initError
@@ -180,7 +182,8 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
     override fun onCleared() {
         deviceMonitor.stop()
         playerManager.release()
-        systemEq.release()
+        // Системный EQ намеренно НЕ освобождаем: эффект должен жить в процессе,
+        // пока его держит foreground-сервис EqService (работа в фоне после закрытия UI).
         super.onCleared()
     }
 
@@ -192,6 +195,7 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
 
     fun selectSystemPreset(id: String) {
         val p = allPresets.firstOrNull { it.id == id } ?: return
+        systemModified = false
         systemPresetId = p.id
         systemGains = p.gains
         systemBass = p.bassBoost
@@ -204,6 +208,7 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
     fun setSystemBand(index: Int, value: Float) {
         if (index !in 0 until BANDS_HZ.size) return
         systemGains = systemGains.toMutableList().also { it[index] = value.coerceIn(GAIN_MIN, GAIN_MAX) }
+        systemModified = true
         applySystemToEngine()
     }
 
@@ -212,21 +217,25 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
         systemBass = 0f
         systemVirt = 0f
         systemLoud = 0f
+        systemModified = false
         applySystemToEngine()
     }
 
     fun updateSystemBass(v: Float) {
         systemBass = v.coerceIn(0f, 1f)
+        systemModified = true
         applySystemToEngine()
     }
 
     fun updateSystemVirt(v: Float) {
         systemVirt = v.coerceIn(0f, 1f)
+        systemModified = true
         applySystemToEngine()
     }
 
     fun updateSystemLoud(v: Float) {
         systemLoud = v.coerceIn(0f, 1f)
+        systemModified = true
         applySystemToEngine()
     }
 
@@ -234,13 +243,19 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
         systemEqEnabled = on
         store.systemEqEnabled = on
         applySystemToEngine()
+        EqService.update(getApplication(), on)
     }
 
     fun updateBackgroundEnabled(on: Boolean) {
         backgroundEnabled = on
         store.backgroundEnabled = on
         val app = getApplication<Application>()
-        if (on) EqService.start(app) else EqService.stop(app)
+        if (on) {
+            EqService.start(app)
+            EqService.update(app, systemEqEnabled)
+        } else {
+            EqService.stop(app)
+        }
     }
 
     // ==================== плеер с DSP ====================
