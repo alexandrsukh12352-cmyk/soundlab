@@ -16,3 +16,4 @@ release-keystore/
 .handoff/
 .kotlin/
 /app/build/
+docs/handoff/
