@@ -181,8 +181,8 @@ fun PlayerScreen(vm: AppViewModel) {
                     name = name,
                     gains = vm.playerGains,
                     bass = 0f,
-                    virt = 0f,
-                    loud = 0f,
+                    virt = vm.playerVirt,
+                    loud = vm.playerLoud,
                     applyToSystem = false,
                     applyToPlayer = true
                 )

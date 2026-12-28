@@ -88,6 +88,10 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
         private set
     var playerDspEnabled by mutableStateOf(store.playerDspEnabled)
         private set
+    var playerVirt by mutableStateOf(0f)
+        private set
+    var playerLoud by mutableStateOf(0f)
+        private set
     var tracks by mutableStateOf(store.loadTracks())
         private set
     var isPlaying by mutableStateOf(false)
@@ -121,7 +125,11 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
             systemLoud = sp.loudness
         }
         val pp = allPresets.firstOrNull { it.id == playerPresetId }
-        if (pp != null) playerGains = pp.gains
+        if (pp != null) {
+            playerGains = pp.gains
+            playerVirt = pp.virtualizer
+            playerLoud = pp.loudness
+        }
 
         applySystemToEngine()
         applyPlayerToEngine()
@@ -226,12 +234,15 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
     private fun applyPlayerToEngine() {
         playerManager.setDspEnabled(playerDspEnabled)
         playerManager.setGains(playerGains.toFloatArray())
+        playerManager.setEffects(playerVirt, playerLoud)
     }
 
     fun selectPlayerPreset(id: String) {
         val p = allPresets.firstOrNull { it.id == id } ?: return
         playerPresetId = p.id
         playerGains = p.gains
+        playerVirt = p.virtualizer
+        playerLoud = p.loudness
         store.playerPresetId = p.id
         applyPlayerToEngine()
     }
@@ -393,6 +404,8 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
         if (applyToPlayer) {
             playerPresetId = id
             playerGains = preset.gains
+            playerVirt = preset.virtualizer
+            playerLoud = preset.loudness
             store.playerPresetId = id
             applyPlayerToEngine()
         }
@@ -415,6 +428,8 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
         if (playerPresetId == id) {
             playerPresetId = "flat"
             playerGains = List(BANDS_HZ.size) { 0f }
+            playerVirt = 0f
+            playerLoud = 0f
             store.playerPresetId = "flat"
             applyPlayerToEngine()
         }
@@ -446,6 +461,8 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
 
                     playerPresetId = preset.id
                     playerGains = preset.gains
+                    playerVirt = preset.virtualizer
+                    playerLoud = preset.loudness
                     store.playerPresetId = preset.id
                     applyPlayerToEngine()
                 }

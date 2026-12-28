@@ -62,7 +62,9 @@ object Presets {
         p("country", "Кантри", "Акустика", listOf(2f, 1f, 0f, 1f, 1f, 1f, 2f, 2f, 2f, 1f)),
 
         p("nothing_rtings_autoeq", "Nothing Ear (a) · AutoEq Rtings", "AutoEq", listOf(-2.1f, -2.2f, -1.5f, -0.9f, 1.6f, 1.4f, 0.1f, -2.2f, 0.8f, 12f), description = "AutoEq (Rtings, B&K 5128) — к нейтральному звуку"),
-        p("nothing_dhrme_autoeq", "Nothing Ear (a) · AutoEq DHRME", "AutoEq", listOf(-4.2f, -3.5f, -1.6f, 0.9f, -2.2f, 0.5f, -0.1f, 2.3f, 1.5f, 7.9f), description = "AutoEq (DHRME) — к нейтральному звуку")
+        p("nothing_dhrme_autoeq", "Nothing Ear (a) · AutoEq DHRME", "AutoEq", listOf(-4.2f, -3.5f, -1.6f, 0.9f, -2.2f, 0.5f, -0.1f, 2.3f, 1.5f, 7.9f), description = "AutoEq (DHRME) — к нейтральному звуку"),
+        p("jbl_tune770nc_anc_autoeq", "JBL Tune 770NC · AutoEq (ANC)", "AutoEq", listOf(6.9f, -2.5f, 2.3f, 2.4f, -0.6f, 0.4f, -3.8f, 1.6f, -1.1f, -11.8f), description = "AutoEq (Filk, ANC on) — к нейтральному звуку"),
+        p("jbl_tune770nc_passive_autoeq", "JBL Tune 770NC · AutoEq (пассив)", "AutoEq", listOf(6.3f, 4.8f, 3.6f, 0.6f, -3.6f, -1.7f, -0.4f, 3.3f, -1.9f, -6f), description = "AutoEq (Filk, passive) — к нейтральному звуку")
     )
 
     val categories: List<String> get() = builtin.map { it.category }.distinct()

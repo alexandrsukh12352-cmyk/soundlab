@@ -8,10 +8,14 @@ import com.alexandrsukh.soundlab.data.BANDS_HZ
 import java.nio.ByteBuffer
 import java.nio.ByteOrder
 import kotlin.math.pow
+import kotlin.math.tanh
 
 /**
- * DSP-процессор для ExoPlayer: 10-полосный параметрический эквалайзер + preamp + лимитер.
- * Обрабатывает PCM до отправки на выход, поэтому работает и через Bluetooth (в отличие от системного AudioEffect).
+ * DSP-процессор для ExoPlayer (PCM 16-bit):
+ *  10-полосный параметрический эквалайзер (биквадратные фильтры) + preamp
+ *  + стерео-расширение (mid/side, параметр virtualizer пресета)
+ *  + лаудность (post-gain, параметр loudness пресета) с мягким лимитером (soft clip).
+ * Обрабатывает PCM до вывода — работает и через Bluetooth.
  */
 @UnstableApi
 class DspAudioProcessor : BaseAudioProcessor() {
@@ -20,11 +24,21 @@ class DspAudioProcessor : BaseAudioProcessor() {
     @Volatile private var enabledInternal: Boolean = true
     @Volatile private var filterSets: Array<Array<Biquad>> = emptyArray()
     @Volatile private var preamp: Float = 1f
+    @Volatile private var width: Float = 0f       // 0..1 — стерео-расширение
+    @Volatile private var loudness: Float = 0f    // 0..1 — +0..+4 дБ
     @Volatile private var sampleRate: Int = 44100
     @Volatile private var channelCount: Int = 2
 
     fun setEnabled(on: Boolean) {
         enabledInternal = on
+    }
+
+    fun setWidth(w: Float) {
+        width = w.coerceIn(0f, 1f)
+    }
+
+    fun setLoudness(l: Float) {
+        loudness = l.coerceIn(0f, 1f)
     }
 
     fun setGains(newGains: FloatArray) {
@@ -72,24 +86,61 @@ class DspAudioProcessor : BaseAudioProcessor() {
         inputBuffer.order(order)
         out.order(order)
 
-        val ch = channelCount.coerceIn(1, 8)
         val sets = filterSets
-        val gain = preamp
-        val en = enabledInternal
-        var channel = 0
+        if (!enabledInternal || sets.isEmpty()) {
+            // DSP выключен — прозрачный проброс
+            out.put(inputBuffer)
+            out.flip()
+            return
+        }
 
-        while (inputBuffer.remaining() >= 2) {
-            var x = inputBuffer.short.toFloat() / 32768f
-            if (en && sets.isNotEmpty()) {
-                x *= gain
+        val ch = channelCount.coerceIn(1, 8)
+        val pre = preamp
+        val w = width
+        val postGain = 10.0.pow((loudness * 4.0) / 20.0).toFloat()
+
+        if (ch == 2) {
+            val fl = sets[0]
+            val fr = sets.getOrElse(1) { sets[0] }
+            val sideBoost = 1f + w * 0.8f
+            while (inputBuffer.remaining() >= 4) {
+                var l = inputBuffer.short.toFloat() / 32768f * pre
+                var r = inputBuffer.short.toFloat() / 32768f * pre
+                for (i in fl.indices) l = fl[i].process(l)
+                for (i in fr.indices) r = fr[i].process(r)
+                if (w > 0f) {
+                    val mid = (l + r) * 0.5f
+                    val side = (l - r) * 0.5f * sideBoost
+                    l = mid + side
+                    r = mid - side
+                }
+                l *= postGain
+                r *= postGain
+                out.putShort((softClip(l) * 32767f).toInt().toShort())
+                out.putShort((softClip(r) * 32767f).toInt().toShort())
+            }
+        } else {
+            var channel = 0
+            while (inputBuffer.remaining() >= 2) {
+                var x = inputBuffer.short.toFloat() / 32768f * pre
                 val fs = sets[channel % sets.size]
                 for (i in fs.indices) x = fs[i].process(x)
+                x *= postGain
+                out.putShort((softClip(x) * 32767f).toInt().toShort())
+                channel++
+                if (channel >= ch) channel = 0
             }
-            if (x > 1f) x = 1f else if (x < -1f) x = -1f
-            out.putShort((x * 32767f).toInt().toShort())
-            channel++
-            if (channel >= ch) channel = 0
         }
         out.flip()
+    }
+
+    /** Мягкий лимитер: до 0.85 без изменений, выше — плавно упирается в 1.0 (tanh). */
+    private fun softClip(x: Float): Float {
+        val t = 0.85f
+        val ax = if (x < 0f) -x else x
+        if (ax <= t) return x
+        val over = (ax - t) / (1f - t)
+        val limited = t + (1f - t) * tanh(over.toDouble()).toFloat()
+        return if (x < 0f) -limited else limited
     }
 }

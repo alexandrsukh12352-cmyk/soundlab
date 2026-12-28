@@ -47,6 +47,11 @@ class AudioPlayerManager(context: Context) {
 
     fun setDspEnabled(on: Boolean) = dsp.setEnabled(on)
 
+    fun setEffects(width: Float, loudness: Float) {
+        dsp.setWidth(width)
+        dsp.setLoudness(loudness)
+    }
+
     fun release() {
         try { player.release() } catch (_: Throwable) {}
     }
