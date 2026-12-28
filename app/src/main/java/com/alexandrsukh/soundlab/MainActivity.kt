@@ -25,4 +25,12 @@ class MainActivity : ComponentActivity() {
             SoundLabApp(vm)
         }
     }
+
+    override fun onResume() {
+        super.onResume()
+        try {
+            vm.refreshSystemEqEnabledFromStore()
+        } catch (_: Throwable) {
+        }
+    }
 }

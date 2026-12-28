@@ -13,6 +13,8 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.FilterChip
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Surface
@@ -28,9 +30,11 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun SystemEqScreen(vm: AppViewModel, onOpenPresets: () -> Unit = {}) {
     var showSave by remember { mutableStateOf(false) }
+    var fineMode by remember { mutableStateOf(false) }
 
     Column(
         modifier = Modifier
@@ -100,7 +104,43 @@ fun SystemEqScreen(vm: AppViewModel, onOpenPresets: () -> Unit = {}) {
             }
         }
 
-        BandSliders(gains = vm.systemGains, onChange = { i, v -> vm.setSystemBand(i, v) })
+        Row(
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(8.dp)
+        ) {
+            Text(
+                "Полосы:",
+                style = MaterialTheme.typography.titleSmall,
+                modifier = Modifier.weight(1f)
+            )
+            FilterChip(
+                selected = !fineMode,
+                onClick = { fineMode = false },
+                label = { Text("10 полос") }
+            )
+            FilterChip(
+                selected = fineMode,
+                onClick = { fineMode = true },
+                label = { Text("5+5 точно") }
+            )
+        }
+        if (fineMode) {
+            BandSliders(
+                gains = vm.systemGains,
+                onChange = { i, v -> vm.setSystemBand(i, v) },
+                indices = 0..4,
+                big = true
+            )
+            Spacer(Modifier.height(6.dp))
+            BandSliders(
+                gains = vm.systemGains,
+                onChange = { i, v -> vm.setSystemBand(i, v) },
+                indices = 5..9,
+                big = true
+            )
+        } else {
+            BandSliders(gains = vm.systemGains, onChange = { i, v -> vm.setSystemBand(i, v) })
+        }
 
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             OutlinedButton(onClick = { vm.resetSystemBands() }, modifier = Modifier.weight(1f)) {

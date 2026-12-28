@@ -33,6 +33,10 @@ class SettingsStore(context: Context) {
         get() = prefs.getBoolean("bg_enabled", false)
         set(v) = prefs.edit().putBoolean("bg_enabled", v).apply()
 
+    var dpLimiter: Boolean
+        get() = prefs.getBoolean("dp_limiter", false)
+        set(v) = prefs.edit().putBoolean("dp_limiter", v).apply()
+
     // ---------- пользовательские пресеты ----------
 
     fun loadCustomPresets(): List<Preset> {

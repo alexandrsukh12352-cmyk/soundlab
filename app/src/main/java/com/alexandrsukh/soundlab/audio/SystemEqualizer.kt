@@ -2,6 +2,7 @@ package com.alexandrsukh.soundlab.audio
 
 import android.content.Context
 import android.media.audiofx.BassBoost
+import android.media.audiofx.DynamicsProcessing
 import android.media.audiofx.Equalizer
 import android.media.audiofx.LoudnessEnhancer
 import android.media.audiofx.Virtualizer
@@ -19,6 +20,8 @@ class SystemEqualizer(@Suppress("UNUSED_PARAMETER") context: Context) {
     private var bass: BassBoost? = null
     private var virt: Virtualizer? = null
     private var loud: LoudnessEnhancer? = null
+    private var dyn: DynamicsProcessing? = null
+    private var lastEnabled = true
 
     var initError: String? = null
         private set
@@ -61,6 +64,8 @@ class SystemEqualizer(@Suppress("UNUSED_PARAMETER") context: Context) {
 
     fun apply(gains: List<Float>, bassStrength: Float, virtStrength: Float, loudness: Float, enabled: Boolean) {
         val e = eq ?: return
+        lastEnabled = enabled
+        try { dyn?.setEnabled(enabled) } catch (_: Throwable) {}
         try {
             val range = e.bandLevelRange
             val minMb = range[0].toInt()
@@ -100,7 +105,41 @@ class SystemEqualizer(@Suppress("UNUSED_PARAMETER") context: Context) {
         } catch (_: Throwable) {}
     }
 
+    /**
+     * Экспериментально: системный лимитер DynamicsProcessing (сессия 0) —
+     * защищает от клиппинга при бусте эквалайзера. Если эффект недоступен — тихо игнорируем.
+     */
+    fun setDynamicLimiter(on: Boolean) {
+        if (!on) {
+            try { dyn?.release() } catch (_: Throwable) {}
+            dyn = null
+            return
+        }
+        try {
+            if (dyn == null) {
+                val config = DynamicsProcessing.Config.Builder(
+                    DynamicsProcessing.VARIANT_FAVOR_TIME_RESOLUTION,
+                    2,
+                    false, 0,   // preEq
+                    false, 0,   // multiband compressor
+                    false, 0,   // postEq
+                    true        // limiter in use
+                ).setLimiterAllChannelsTo(
+                    DynamicsProcessing.Limiter(true, true, 0, 1f, 50f, 10f, 0f, 0f)
+                ).build()
+                dyn = DynamicsProcessing(0, 0, config)
+            }
+            dyn?.setEnabled(lastEnabled)
+        } catch (_: Throwable) {
+            dyn = null
+        }
+    }
+
+    val dynamicLimiterActive: Boolean get() = dyn != null
+
     fun release() {
+        try { dyn?.release() } catch (_: Throwable) {}
+        dyn = null
         try { eq?.release() } catch (_: Throwable) {}
         try { bass?.release() } catch (_: Throwable) {}
         try { virt?.release() } catch (_: Throwable) {}

@@ -123,6 +123,10 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
     var backgroundEnabled by mutableStateOf(store.backgroundEnabled)
         private set
 
+    // ---------- эксперименты: системный лимитер DynamicsProcessing ----------
+    var dpLimiter by mutableStateOf(store.dpLimiter)
+        private set
+
     init {
         val sp = allPresets.firstOrNull { it.id == systemPresetId }
         if (sp != null) {
@@ -139,6 +143,7 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
         }
 
         applySystemToEngine()
+        if (dpLimiter) systemEq.setDynamicLimiter(true)
         applyPlayerToEngine()
 
         player.addListener(object : Player.Listener {
@@ -255,6 +260,21 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
             EqService.update(app, systemEqEnabled)
         } else {
             EqService.stop(app)
+        }
+    }
+
+    fun updateDpLimiter(on: Boolean) {
+        dpLimiter = on
+        store.dpLimiter = on
+        systemEq.setDynamicLimiter(on)
+    }
+
+    /** Синхронизация состояния свитча EQ с настройками (например, после плитки в шторке). */
+    fun refreshSystemEqEnabledFromStore() {
+        val v = store.systemEqEnabled
+        if (v != systemEqEnabled) {
+            systemEqEnabled = v
+            applySystemToEngine()
         }
     }
 

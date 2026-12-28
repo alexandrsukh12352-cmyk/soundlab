@@ -200,18 +200,22 @@ fun VerticalBandSlider(
     }
 }
 
-/** Ряд из 10 вертикальных полос эквалайзера. */
+/** Ряд вертикальных полос эквалайзера (все 10; можно чанк 5+5 с крупными подписями). */
 @Composable
 fun BandSliders(
     gains: List<Float>,
-    onChange: (Int, Float) -> Unit
+    onChange: (Int, Float) -> Unit,
+    indices: IntRange = BANDS_HZ.indices,
+    big: Boolean = false
 ) {
+    val rowHeight = if (big) 200.dp else 180.dp
+    val labelSize = if (big) 11.sp else 9.sp
     Column {
         Row(
-            modifier = Modifier.fillMaxWidth().height(180.dp),
+            modifier = Modifier.fillMaxWidth().height(rowHeight),
             horizontalArrangement = Arrangement.spacedBy(2.dp)
         ) {
-            for (i in BANDS_HZ.indices) {
+            for (i in indices) {
                 val g = gains.getOrElse(i) { 0f }
                 Column(
                     modifier = Modifier.weight(1f).fillMaxHeight(),
@@ -219,7 +223,7 @@ fun BandSliders(
                 ) {
                     Text(
                         text = formatDb(g),
-                        fontSize = 9.sp,
+                        fontSize = labelSize,
                         maxLines = 1,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
@@ -234,11 +238,11 @@ fun BandSliders(
         }
         Spacer(Modifier.height(2.dp))
         Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(2.dp)) {
-            for (i in BANDS_HZ.indices) {
+            for (i in indices) {
                 Text(
                     text = BAND_LABELS[i],
                     modifier = Modifier.weight(1f),
-                    fontSize = 9.sp,
+                    fontSize = labelSize,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                     textAlign = TextAlign.Center
                 )
