@@ -183,6 +183,26 @@ fun SettingsScreen(vm: AppViewModel, onBack: () -> Unit, onOpenProbe: () -> Unit
             }
 
             Card(Modifier.fillMaxWidth()) {
+                Row(
+                    modifier = Modifier.padding(14.dp),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Column(Modifier.weight(1f)) {
+                        Text("Ночной компрессор (DynamicsProcessing)", style = MaterialTheme.typography.titleMedium)
+                        Text(
+                            "Экспериментально: 3-полосный компрессор на сессии 0 — выравнивает громкость (тихое слышнее, громкое приглушается).",
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                    }
+                    Switch(
+                        checked = vm.dpCompressor,
+                        onCheckedChange = { vm.updateDpCompressor(it) }
+                    )
+                }
+            }
+
+            Card(Modifier.fillMaxWidth()) {
                 Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                     Text("О приложении", style = MaterialTheme.typography.titleMedium)
                     Text(

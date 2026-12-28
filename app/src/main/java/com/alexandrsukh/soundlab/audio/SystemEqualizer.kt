@@ -105,30 +105,54 @@ class SystemEqualizer(@Suppress("UNUSED_PARAMETER") context: Context) {
         } catch (_: Throwable) {}
     }
 
-    /**
-     * Экспериментально: системный лимитер DynamicsProcessing (сессия 0) —
-     * защищает от клиппинга при бусте эквалайзера. Если эффект недоступен — тихо игнорируем.
-     */
+    private var dpLimiterWanted = false
+    private var dpCompressorWanted = false
+
+    /** Экспериментально: системный лимитер DynamicsProcessing (сессия 0). */
     fun setDynamicLimiter(on: Boolean) {
-        if (!on) {
+        dpLimiterWanted = on
+        rebuildDynamics()
+    }
+
+    /** Экспериментально: 3-полосный компрессор DynamicsProcessing (ночной режим) на сессии 0. */
+    fun setDynamicCompressor(on: Boolean) {
+        dpCompressorWanted = on
+        rebuildDynamics()
+    }
+
+    private fun rebuildDynamics() {
+        val limiter = dpLimiterWanted
+        val comp = dpCompressorWanted
+        if (!limiter && !comp) {
             try { dyn?.release() } catch (_: Throwable) {}
             dyn = null
             return
         }
         try {
-            if (dyn == null) {
-                val config = DynamicsProcessing.Config.Builder(
-                    DynamicsProcessing.VARIANT_FAVOR_TIME_RESOLUTION,
-                    2,
-                    false, 0,   // preEq
-                    false, 0,   // multiband compressor
-                    false, 0,   // postEq
-                    true        // limiter in use
-                ).setLimiterAllChannelsTo(
+            val builder = DynamicsProcessing.Config.Builder(
+                DynamicsProcessing.VARIANT_FAVOR_TIME_RESOLUTION,
+                2,
+                false, 0,                       // preEq
+                comp, if (comp) 3 else 0,       // multiband compressor (3 полосы)
+                false, 0,                       // postEq
+                limiter                         // limiter in use
+            )
+            if (limiter) {
+                builder.setLimiterAllChannelsTo(
                     DynamicsProcessing.Limiter(true, true, 0, 1f, 50f, 10f, 0f, 0f)
-                ).build()
-                dyn = DynamicsProcessing(0, 0, config)
+                )
             }
+            if (comp) {
+                val mbc = DynamicsProcessing.Mbc(true, true, 3)
+                // MbcBand(enabled, cutoffHz, attackMs, releaseMs, ratio, thresholdDb, kneeDb, gateDb, expanderRatio, preGainDb, postGainDb)
+                mbc.setBand(0, DynamicsProcessing.MbcBand(true, 200f, 10f, 150f, 3f, -24f, 6f, -60f, 2f, 0f, 0f))
+                mbc.setBand(1, DynamicsProcessing.MbcBand(true, 2000f, 10f, 150f, 3f, -24f, 6f, -60f, 2f, 0f, 0f))
+                mbc.setBand(2, DynamicsProcessing.MbcBand(true, 20000f, 10f, 150f, 3f, -24f, 6f, -60f, 2f, 0f, 0f))
+                builder.setMbcAllChannelsTo(mbc)
+            }
+            val config = builder.build()
+            try { dyn?.release() } catch (_: Throwable) {}
+            dyn = DynamicsProcessing(0, 0, config)
             dyn?.setEnabled(lastEnabled)
         } catch (_: Throwable) {
             dyn = null

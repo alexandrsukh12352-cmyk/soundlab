@@ -128,6 +128,8 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
     // ---------- эксперименты: системный лимитер DynamicsProcessing ----------
     var dpLimiter by mutableStateOf(store.dpLimiter)
         private set
+    var dpCompressor by mutableStateOf(store.dpCompressor)
+        private set
 
     // ---------- пресеты по приложениям ----------
     var appPresets by mutableStateOf(store.loadAppPresets())
@@ -153,6 +155,7 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
 
         applySystemToEngine()
         if (dpLimiter) systemEq.setDynamicLimiter(true)
+        if (dpCompressor) systemEq.setDynamicCompressor(true)
         applyPlayerToEngine()
 
         player.addListener(object : Player.Listener {
@@ -280,6 +283,12 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
         dpLimiter = on
         store.dpLimiter = on
         systemEq.setDynamicLimiter(on)
+    }
+
+    fun updateDpCompressor(on: Boolean) {
+        dpCompressor = on
+        store.dpCompressor = on
+        systemEq.setDynamicCompressor(on)
     }
 
     // ==================== пресеты по приложениям ====================

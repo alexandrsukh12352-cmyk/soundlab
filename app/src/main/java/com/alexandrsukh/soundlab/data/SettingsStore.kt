@@ -37,6 +37,10 @@ class SettingsStore(context: Context) {
         get() = prefs.getBoolean("dp_limiter", false)
         set(v) = prefs.edit().putBoolean("dp_limiter", v).apply()
 
+    var dpCompressor: Boolean
+        get() = prefs.getBoolean("dp_compressor", false)
+        set(v) = prefs.edit().putBoolean("dp_compressor", v).apply()
+
     // ---------- пользовательские пресеты ----------
 
     fun loadCustomPresets(): List<Preset> {
