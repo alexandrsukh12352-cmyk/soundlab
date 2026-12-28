@@ -16,6 +16,7 @@ import androidx.media3.common.PlaybackException
 import androidx.media3.common.Player
 import androidx.media3.common.util.UnstableApi
 import com.alexandrsukh.soundlab.EqService
+import com.alexandrsukh.soundlab.audio.AppAudioMonitor
 import com.alexandrsukh.soundlab.audio.AudioPlayerManager
 import com.alexandrsukh.soundlab.audio.DeviceMonitor
 import com.alexandrsukh.soundlab.audio.OutputInfo
@@ -54,6 +55,7 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
     private val systemEq = SystemEqualizer(app)
     private val playerManager = AudioPlayerManager(app)
     private val deviceMonitor = DeviceMonitor(app)
+    private val appAudio = AppAudioMonitor(app)
     private val player get() = playerManager.player
 
     var customPresets by mutableStateOf(store.loadCustomPresets())
@@ -127,6 +129,13 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
     var dpLimiter by mutableStateOf(store.dpLimiter)
         private set
 
+    // ---------- пресеты по приложениям ----------
+    var appPresets by mutableStateOf(store.loadAppPresets())
+        private set
+    var playingPackage by mutableStateOf<String?>(null)
+        private set
+    private var lastAppliedApp: String? = null
+
     init {
         val sp = allPresets.firstOrNull { it.id == systemPresetId }
         if (sp != null) {
@@ -179,6 +188,9 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
         deviceMonitor.start { refreshDevice() }
         refreshDevice()
 
+        appAudio.start { onAudioPlaybackChanged() }
+        onAudioPlaybackChanged()
+
         if (backgroundEnabled) EqService.start(app)
 
         checkForUpdates(silent = true)
@@ -186,6 +198,7 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
 
     override fun onCleared() {
         deviceMonitor.stop()
+        appAudio.stop()
         playerManager.release()
         // Системный EQ намеренно НЕ освобождаем: эффект должен жить в процессе,
         // пока его держит foreground-сервис EqService (работа в фоне после закрытия UI).
@@ -268,6 +281,59 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
         store.dpLimiter = on
         systemEq.setDynamicLimiter(on)
     }
+
+    // ==================== пресеты по приложениям ====================
+
+    private fun onAudioPlaybackChanged() {
+        val pkg = appAudio.currentPlayingPackage()
+        playingPackage = pkg
+        if (pkg == null) {
+            lastAppliedApp = null
+            return
+        }
+        if (pkg == lastAppliedApp) return
+        lastAppliedApp = pkg
+        val presetId = appPresets[pkg] ?: return
+        val p = allPresets.firstOrNull { it.id == presetId } ?: return
+        systemModified = false
+        systemPresetId = p.id
+        systemGains = p.gains
+        systemBass = p.bassBoost
+        systemVirt = p.virtualizer
+        systemLoud = p.loudness
+        store.systemPresetId = p.id
+        applySystemToEngine()
+    }
+
+    fun setAppPreset(pkg: String, presetId: String) {
+        appPresets = appPresets + (pkg to presetId)
+        store.saveAppPresets(appPresets)
+        lastAppliedApp = null
+        onAudioPlaybackChanged()
+    }
+
+    fun clearAppPreset(pkg: String) {
+        appPresets = appPresets - pkg
+        store.saveAppPresets(appPresets)
+    }
+
+    /** Пресеты, релевантные текущему устройству: скрываем AutoEq/спец-пресеты других устройств. */
+    val devicePresets: List<Preset>
+        get() {
+            val pid = activeProfile?.id ?: ""
+            val devName = (activeDevice?.name ?: "").lowercase()
+            return allPresets.filter { p ->
+                when {
+                    p.id.startsWith("nothing_") -> pid == DeviceProfiles.NOTHING_EAR || devName.contains("nothing")
+                    p.id.startsWith("jbl_") -> pid == DeviceProfiles.JBL_TUNE || devName.contains("jbl")
+                    p.id == "loudspeaker" -> pid == DeviceProfiles.PHONE_SPEAKER
+                    p.id == "speaker_boost" || p.id == "speaker_maxbass" ->
+                        pid == DeviceProfiles.XIAOMI_SPEAKER || pid == DeviceProfiles.MI_PORTABLE ||
+                            pid == DeviceProfiles.GENERIC_BT || pid == DeviceProfiles.PROJECTOR
+                    else -> true
+                }
+            }
+        }
 
     /** Синхронизация состояния свитча EQ с настройками (например, после плитки в шторке). */
     fun refreshSystemEqEnabledFromStore() {

@@ -78,6 +78,31 @@ class SettingsStore(context: Context) {
         prefs.edit().putString("profiles", arr.toString()).apply()
     }
 
+    // ---------- пресеты по приложениям (package -> presetId) ----------
+
+    fun loadAppPresets(): Map<String, String> {
+        val raw = prefs.getString("app_presets", null) ?: return emptyMap()
+        return try {
+            val o = JSONObject(raw)
+            val map = LinkedHashMap<String, String>()
+            val keys = o.keys()
+            while (keys.hasNext()) {
+                val k = keys.next()
+                val v = o.optString(k, "")
+                if (k.isNotBlank() && v.isNotBlank()) map[k] = v
+            }
+            map
+        } catch (_: Throwable) {
+            emptyMap()
+        }
+    }
+
+    fun saveAppPresets(map: Map<String, String>) {
+        val o = JSONObject()
+        map.forEach { (k, v) -> o.put(k, v) }
+        prefs.edit().putString("app_presets", o.toString()).apply()
+    }
+
     // ---------- треки плеера ----------
 
     fun loadTracks(): List<Track> {

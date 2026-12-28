@@ -28,11 +28,37 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
 
-/** Открывает встроенные звуковые эффекты (MiSound / Dolby Atmos), иначе — системные настройки звука. */
+/** Реализация встроенных звуковых эффектов (например, "dolby") из Settings.Global. */
+fun systemEffectImplementer(context: Context): String? = try {
+    Settings.Global.getString(context.contentResolver, "effect_implementer")?.takeIf { it.isNotBlank() }
+} catch (_: Throwable) {
+    null
+}
+
+/** Открывает встроенные звуковые эффекты (стараемся попасть сразу в Dolby Atmos), иначе — настройки звука. */
 fun openSystemSoundEffects(context: Context) {
+    val pm = context.packageManager
+    // 1) пробуем сразу открыть экран Dolby Atmos внутри MiSound (по имени activity)
     for (pkg in listOf("com.miui.misound", "com.dolby.dax")) {
         try {
-            val i = context.packageManager.getLaunchIntentForPackage(pkg)
+            @Suppress("DEPRECATION")
+            val info = pm.getPackageInfo(pkg, android.content.pm.PackageManager.GET_ACTIVITIES)
+            val acts = info.activities ?: emptyArray()
+            val target = acts.firstOrNull {
+                it.exported && (it.name.contains("dolby", ignoreCase = true) || it.name.contains("atmos", ignoreCase = true))
+            }
+            if (target != null) {
+                val i = Intent().setClassName(pkg, target.name).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+                context.startActivity(i)
+                return
+            }
+        } catch (_: Throwable) {
+        }
+    }
+    // 2) обычный запуск приложения звуковых эффектов
+    for (pkg in listOf("com.miui.misound", "com.dolby.dax")) {
+        try {
+            val i = pm.getLaunchIntentForPackage(pkg)
             if (i != null) {
                 i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
                 context.startActivity(i)
@@ -41,6 +67,7 @@ fun openSystemSoundEffects(context: Context) {
         } catch (_: Throwable) {
         }
     }
+    // 3) системные настройки звука
     try {
         context.startActivity(Intent(Settings.ACTION_SOUND_SETTINGS).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
     } catch (_: Throwable) {
@@ -157,8 +184,9 @@ fun HomeScreen(
             ) {
                 Column(Modifier.weight(1f)) {
                     Text("Dolby Atmos (встроенный)", style = MaterialTheme.typography.titleMedium)
+                    val impl = systemEffectImplementer(context)
                     Text(
-                        "Открыть системные звуковые эффекты",
+                        if (impl != null) "Системные эффекты: $impl · открыть" else "Открыть системные звуковые эффекты",
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )

@@ -35,8 +35,9 @@ import androidx.compose.ui.unit.sp
 @Composable
 fun PresetsScreen(vm: AppViewModel, onApplied: () -> Unit = {}) {
     var category by remember { mutableStateOf("Все") }
-    val categories = listOf("Все") + vm.allPresets.map { it.category }.distinct()
-    val filtered = if (category == "Все") vm.allPresets else vm.allPresets.filter { it.category == category }
+    val source = vm.devicePresets
+    val categories = listOf("Все") + source.map { it.category }.distinct()
+    val filtered = if (category == "Все") source else source.filter { it.category == category }
 
     Column(Modifier.fillMaxSize().padding(16.dp)) {
         Row(

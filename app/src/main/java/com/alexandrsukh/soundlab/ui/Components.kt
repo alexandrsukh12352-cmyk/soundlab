@@ -232,6 +232,7 @@ fun BandSliders(
                         range = GAIN_MIN..GAIN_MAX,
                         onChange = { onChange(i, it) },
                         modifier = Modifier.weight(1f).fillMaxWidth()
+                            .padding(horizontal = if (big) 6.dp else 4.dp)
                     )
                 }
             }

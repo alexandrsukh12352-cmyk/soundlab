@@ -31,6 +31,7 @@ import com.alexandrsukh.soundlab.data.Preset
 @Composable
 fun DevicesScreen(vm: AppViewModel) {
     var pickerFor by remember { mutableStateOf<String?>(null) }
+    var appPickerFor by remember { mutableStateOf<String?>(null) }
     var showAdd by remember { mutableStateOf(false) }
 
     Column(
@@ -64,7 +65,11 @@ fun DevicesScreen(vm: AppViewModel) {
             color = MaterialTheme.colorScheme.onSurfaceVariant
         )
 
-        vm.profiles.forEach { profile ->
+        val ordered = remember(vm.profiles, vm.activeProfile?.id) {
+            val a = vm.profiles.firstOrNull { it.id == vm.activeProfile?.id }
+            if (a != null) listOf(a) + vm.profiles.filter { it.id != a.id } else vm.profiles
+        }
+        ordered.forEach { profile ->
             val presetName = vm.allPresets.firstOrNull { it.id == profile.presetId }?.name ?: "—"
             Card(Modifier.fillMaxWidth()) {
                 Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
@@ -116,6 +121,39 @@ fun DevicesScreen(vm: AppViewModel) {
         OutlinedButton(onClick = { showAdd = true }, modifier = Modifier.fillMaxWidth()) {
             Text("+ Добавить устройство")
         }
+
+        Text("Пресеты по приложениям", style = MaterialTheme.typography.titleSmall)
+        Text(
+            "Когда в приложении заиграет музыка, SoundLab автоматически включит назначенный пресет.",
+            style = MaterialTheme.typography.bodySmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant
+        )
+        val knownApps = appList()
+        Card(Modifier.fillMaxWidth()) {
+            Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                knownApps.forEach { (pkg, label) ->
+                    val presetId = vm.appPresets[pkg]
+                    val presetName = presetId?.let { id -> vm.allPresets.firstOrNull { it.id == id }?.name } ?: "—"
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Column(Modifier.weight(1f)) {
+                            Text(
+                                label + if (pkg == vm.playingPackage) "  ● играет" else "",
+                                style = MaterialTheme.typography.bodyMedium
+                            )
+                            Text(
+                                presetName,
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                            )
+                        }
+                        if (presetId != null) {
+                            TextButton(onClick = { vm.clearAppPreset(pkg) }) { Text("✕") }
+                        }
+                        TextButton(onClick = { appPickerFor = pkg }) { Text("Сменить") }
+                    }
+                }
+            }
+        }
         Spacer(Modifier.height(8.dp))
     }
 
@@ -126,6 +164,16 @@ fun DevicesScreen(vm: AppViewModel) {
             selectedId = vm.profiles.firstOrNull { it.id == id }?.presetId ?: "",
             onSelect = { vm.updateProfilePreset(id, it) },
             onDismiss = { pickerFor = null }
+        )
+    }
+
+    appPickerFor?.let { pkg ->
+        PresetPickerDialog(
+            title = "Пресет для приложения",
+            presets = vm.devicePresets,
+            selectedId = vm.appPresets[pkg] ?: "",
+            onSelect = { vm.setAppPreset(pkg, it) },
+            onDismiss = { appPickerFor = null }
         )
     }
 
@@ -198,3 +246,15 @@ private fun AddDeviceDialog(
         )
     }
 }
+
+
+private fun appList(): List<Pair<String, String>> = listOf(
+    "com.vkontakte.android" to "VK",
+    "com.uma.musicvk" to "VK Музыка",
+    "com.google.android.youtube" to "YouTube",
+    "com.google.android.apps.youtube.music" to "YouTube Music",
+    "ru.yandex.music" to "Яндекс Музыка",
+    "com.spotify.music" to "Spotify",
+    "com.apple.android.music" to "Apple Music",
+    "com.soundcloud.android" to "SoundCloud"
+)

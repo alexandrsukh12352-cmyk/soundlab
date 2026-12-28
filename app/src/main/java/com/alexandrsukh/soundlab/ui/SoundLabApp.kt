@@ -1,5 +1,6 @@
 package com.alexandrsukh.soundlab.ui
 
+import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
@@ -41,10 +42,12 @@ fun SoundLabApp(vm: AppViewModel) {
 
         when {
             showSettings -> {
+                BackHandler { showSettings = false }
                 SettingsScreen(vm = vm, onBack = { showSettings = false })
             }
 
             showPresets -> {
+                BackHandler { showPresets = false }
                 Scaffold(
                     containerColor = MaterialTheme.colorScheme.background,
                     topBar = {
@@ -68,6 +71,7 @@ fun SoundLabApp(vm: AppViewModel) {
             }
 
             else -> {
+                BackHandler(enabled = tab != Tab.HOME) { tab = Tab.HOME }
                 Scaffold(
                     containerColor = MaterialTheme.colorScheme.background,
                     topBar = {
