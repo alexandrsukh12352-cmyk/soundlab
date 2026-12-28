@@ -18,6 +18,7 @@ import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -28,7 +29,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 
 @Composable
-fun SystemEqScreen(vm: AppViewModel) {
+fun SystemEqScreen(vm: AppViewModel, onOpenPresets: () -> Unit = {}) {
     var showSave by remember { mutableStateOf(false) }
 
     Column(
@@ -86,6 +87,7 @@ fun SystemEqScreen(vm: AppViewModel) {
             selectedId = vm.systemPresetId,
             onSelect = { vm.selectSystemPreset(it) }
         )
+        TextButton(onClick = onOpenPresets) { Text("Каталог пресетов (с категориями и AutoEq) →") }
 
         Card(Modifier.fillMaxWidth()) {
             Column(Modifier.padding(12.dp)) {

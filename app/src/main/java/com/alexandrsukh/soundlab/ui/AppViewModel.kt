@@ -15,6 +15,7 @@ import androidx.media3.common.MediaItem
 import androidx.media3.common.PlaybackException
 import androidx.media3.common.Player
 import androidx.media3.common.util.UnstableApi
+import com.alexandrsukh.soundlab.EqService
 import com.alexandrsukh.soundlab.audio.AudioPlayerManager
 import com.alexandrsukh.soundlab.audio.DeviceMonitor
 import com.alexandrsukh.soundlab.audio.OutputInfo
@@ -116,6 +117,10 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
     var updateState by mutableStateOf(UpdateUiState())
         private set
 
+    // ---------- фоновая работа ----------
+    var backgroundEnabled by mutableStateOf(store.backgroundEnabled)
+        private set
+
     init {
         val sp = allPresets.firstOrNull { it.id == systemPresetId }
         if (sp != null) {
@@ -166,6 +171,8 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
 
         deviceMonitor.start { refreshDevice() }
         refreshDevice()
+
+        if (backgroundEnabled) EqService.start(app)
 
         checkForUpdates(silent = true)
     }
@@ -227,6 +234,13 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
         systemEqEnabled = on
         store.systemEqEnabled = on
         applySystemToEngine()
+    }
+
+    fun updateBackgroundEnabled(on: Boolean) {
+        backgroundEnabled = on
+        store.backgroundEnabled = on
+        val app = getApplication<Application>()
+        if (on) EqService.start(app) else EqService.stop(app)
     }
 
     // ==================== плеер с DSP ====================

@@ -29,6 +29,10 @@ class SettingsStore(context: Context) {
         get() = prefs.getBoolean("player_dsp_enabled", true)
         set(v) = prefs.edit().putBoolean("player_dsp_enabled", v).apply()
 
+    var backgroundEnabled: Boolean
+        get() = prefs.getBoolean("bg_enabled", false)
+        set(v) = prefs.edit().putBoolean("bg_enabled", v).apply()
+
     // ---------- пользовательские пресеты ----------
 
     fun loadCustomPresets(): List<Preset> {
